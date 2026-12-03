@@ -687,7 +687,7 @@ X_j = a_{j1} f_1 + a_{j2} f_2 + a_{j3} f_3 + e_j \quad (j = 1, 2, \dots, 15)
 <section id="sec-prompt" class="level2" data-number="4">
 <h2 data-number="4" class="anchored" data-anchor-id="sec-prompt"><span class="header-section-number">4</span> AIへの指示例</h2>
 <p>AIには2回に分けてコードを作ってもらいます。1回目は因子の数を調べるコード、2回目は決めた数で因子分析を行うコードです。AIが返したコードは自分のPositronで実行します。AIには変数名や値の範囲などの説明だけを伝え、CSVや個々の回答は渡しません。</p>
-<p>1回目の指示例では、平行分析が乱数を使うことを伝え、<code>set.seed()</code> を置くよう依頼しています。乱数の種をそろえると、乱数のデータから求める固有値が本文とほぼ同じになります。Macでは <code>psych::fa.parallel()</code> が計算を分けて同時に進めるので、図の赤い線が本文とわずかに違うことがあります。実データの固有値と平行分析が示す因子の数は変わりません。</p>
+<p>1回目の指示例では、平行分析が乱数を使うことを伝え、<code>set.seed()</code> を置くよう依頼しています。乱数の種をそろえると、乱数のデータから求める固有値が本文と同じになります。あわせて <code>options(mc.cores = 1)</code> を置くよう依頼しています。<code>psych::fa.parallel()</code> は計算を分けて同時に進めようとしますが、Positronではこれができず、<code>Can't fork the R session in Positron.</code> というエラーで止まります。<code>options(mc.cores = 1)</code> は計算を1つずつ順に進める指定です。</p>
 <div class="callout callout-style-simple callout-tip no-icon callout-titled">
 <div class="callout-header d-flex align-content-center">
 <div class="callout-icon-container">
@@ -703,11 +703,12 @@ X_j = a_{j1} f_1 + a_{j2} f_2 + a_{j3} f_3 + e_j \quad (j = 1, 2, \dots, 15)
 <span id="cb10-3"><a href="#cb10-3" aria-hidden="true" tabindex="-1"></a>列はsupport_1〜support_4とsupport_5_r、stress_1〜stress_4とstress_5_r、life_satisfaction_1〜life_satisfaction_4とlife_satisfaction_5_rの15列です。</span>
 <span id="cb10-4"><a href="#cb10-4" aria-hidden="true" tabindex="-1"></a>どの列も1〜5の整数です。_rの付いた列は、逆転項目を6から引いて作った列です。</span>
 <span id="cb10-5"><a href="#cb10-5" aria-hidden="true" tabindex="-1"></a>psych::fa.parallel()で平行分析を行ってください。推定方法は最尤法（fm = "ml"）にし、因子分析の固有値だけを表示（fa = "fa"）してください。</span>
-<span id="cb10-6"><a href="#cb10-6" aria-hidden="true" tabindex="-1"></a>平行分析は乱数を使うので、直前にset.seed(2026)を置いてください。</span>
-<span id="cb10-7"><a href="#cb10-7" aria-hidden="true" tabindex="-1"></a>続けて、psych::VSS()で因子の数を1から6まで変えたときのMAPとBICを表示してください。推定方法は最尤法にし、図は描かないでください。</span>
-<span id="cb10-8"><a href="#cb10-8" aria-hidden="true" tabindex="-1"></a>efa_itemsを変更せず、列の追加や削除、逆転処理のやり直しはしないでください。</span>
-<span id="cb10-9"><a href="#cb10-9" aria-hidden="true" tabindex="-1"></a>代入は &lt;-、パイプは |&gt; を使い、関数はできるだけパッケージ名を付けてください。</span>
-<span id="cb10-10"><a href="#cb10-10" aria-hidden="true" tabindex="-1"></a>処理ごとに分け、短い説明を添えてください。</span></code></pre></div><button title="コピー" class="code-copy-button"><i class="bi"></i></button></div>
+<span id="cb10-6"><a href="#cb10-6" aria-hidden="true" tabindex="-1"></a>Positronでは計算を分けて同時に進められないので、平行分析の前にoptions(mc.cores = 1)を置いてください。</span>
+<span id="cb10-7"><a href="#cb10-7" aria-hidden="true" tabindex="-1"></a>平行分析は乱数を使うので、直前にset.seed(2026)を置いてください。</span>
+<span id="cb10-8"><a href="#cb10-8" aria-hidden="true" tabindex="-1"></a>続けて、psych::VSS()で因子の数を1から6まで変えたときのMAPとBICを表示してください。推定方法は最尤法にし、図は描かないでください。</span>
+<span id="cb10-9"><a href="#cb10-9" aria-hidden="true" tabindex="-1"></a>efa_itemsを変更せず、列の追加や削除、逆転処理のやり直しはしないでください。</span>
+<span id="cb10-10"><a href="#cb10-10" aria-hidden="true" tabindex="-1"></a>代入は &lt;-、パイプは |&gt; を使い、関数はできるだけパッケージ名を付けてください。</span>
+<span id="cb10-11"><a href="#cb10-11" aria-hidden="true" tabindex="-1"></a>処理ごとに分け、短い説明を添えてください。</span></code></pre></div><button title="コピー" class="code-copy-button"><i class="bi"></i></button></div>
 </div>
 </div>
 <p>返ってきたコードをPositronのスクリプトに貼り、準備コードに続けて実行します。出力を<a href="#sec-reference">第<span class="quarto-xref">5</span>節（参照コードと出力）</a>の1つ目の折りたたみと照合し、3つの基準が示す因子の数を確かめてください。本文のデータではどの基準も3を示します。出力の読み方は<a href="#sec-interpretation">第<span class="quarto-xref">7</span>節（結果の解釈）</a>の「<a href="#efa-number">因子の数を決める</a>」で説明しています。</p>
@@ -747,18 +748,19 @@ X_j = a_{j1} f_1 + a_{j2} f_2 + a_{j3} f_3 + e_j \quad (j = 1, 2, \dots, 15)
 </div>
 <div id="callout-5" class="callout-5-contents callout-collapse collapse">
 <div class="callout-body-container callout-body">
-<p>平行分析は <code>psych::fa.parallel()</code> で行います。<code>fm = "ml"</code> は推定方法、<code>fa = "fa"</code> は因子分析の固有値だけを表示する指定です。乱数を使うので、直前に <code>set.seed()</code> を置きます。</p>
+<p>平行分析は <code>psych::fa.parallel()</code> で行います。<code>fm = "ml"</code> は推定方法、<code>fa = "fa"</code> は因子分析の固有値だけを表示する指定です。乱数を使うので、直前に <code>set.seed()</code> を置きます。その前の <code>options(mc.cores = 1)</code> は、Positronでエラーにならないように計算を1つずつ順に進める指定です。</p>
 <div class="cell">
-<div class="code-copy-outer-scaffold"><div class="sourceCode cell-code" id="cb12"><pre class="sourceCode r code-with-copy"><code class="sourceCode r"><span id="cb12-1"><a href="#cb12-1" aria-hidden="true" tabindex="-1"></a><span class="fu">set.seed</span>(<span class="dv">2026</span>)</span>
-<span id="cb12-2"><a href="#cb12-2" aria-hidden="true" tabindex="-1"></a>psych<span class="sc">::</span><span class="fu">fa.parallel</span>(efa_items, <span class="at">fm =</span> <span class="st">"ml"</span>, <span class="at">fa =</span> <span class="st">"fa"</span>)</span></code></pre></div><button title="コピー" class="code-copy-button"><i class="bi"></i></button></div>
+<div class="code-copy-outer-scaffold"><div class="sourceCode cell-code" id="cb12"><pre class="sourceCode r code-with-copy"><code class="sourceCode r"><span id="cb12-1"><a href="#cb12-1" aria-hidden="true" tabindex="-1"></a><span class="fu">options</span>(<span class="at">mc.cores =</span> <span class="dv">1</span>)</span>
+<span id="cb12-2"><a href="#cb12-2" aria-hidden="true" tabindex="-1"></a><span class="fu">set.seed</span>(<span class="dv">2026</span>)</span>
+<span id="cb12-3"><a href="#cb12-3" aria-hidden="true" tabindex="-1"></a>psych<span class="sc">::</span><span class="fu">fa.parallel</span>(efa_items, <span class="at">fm =</span> <span class="st">"ml"</span>, <span class="at">fa =</span> <span class="st">"fa"</span>)</span></code></pre></div><button title="コピー" class="code-copy-button"><i class="bi"></i></button></div>
 <div class="cell-output cell-output-stdout">
 <pre><code>Parallel analysis suggests that the number of factors =  3  and the number of components =  NA </code></pre>
 </div>
 <div class="cell-output-display">
-<div id="fig-efa-parallel" class="quarto-float quarto-figure quarto-figure-center anchored" alt="横軸が因子の番号（1〜15）、縦軸が固有値の折れ線グラフ。青い実線（実データ）は1つ目が約4.9、2つ目が約1.3、3つ目が約1.1で、4つ目は約0になり、その後はゆるやかに下がります。赤い点線と破線（比較用のデータ）は1つ目が約0.4〜0.5、2つ目が約0.2で、その後はゆるやかに下がります。青い線が赤い線を上回るのは3つ目まで。">
+<div id="fig-efa-parallel" class="quarto-float quarto-figure quarto-figure-center anchored" alt="横軸が因子の番号（1〜15）、縦軸が固有値の折れ線グラフ。青い実線（実データ）は1つ目が約4.9、2つ目が約1.3、3つ目が約1.1で、4つ目は約0になり、その後はゆるやかに下がります。赤い点線と破線（比較用のデータ）は1つ目が約0.4、2つ目が約0.2で、その後はゆるやかに下がります。青い線が赤い線を上回るのは3つ目まで。">
 <figure class="quarto-float quarto-float-fig figure">
 <div aria-describedby="fig-efa-parallel-caption-0ceaefa1-69ba-4598-a22c-09a6ac19f8ca">
-<img src="exploratory-factor-analysis_files/figure-html/fig-efa-parallel-1.png" class="img-fluid figure-img" alt="横軸が因子の番号（1〜15）、縦軸が固有値の折れ線グラフ。青い実線（実データ）は1つ目が約4.9、2つ目が約1.3、3つ目が約1.1で、4つ目は約0になり、その後はゆるやかに下がります。赤い点線と破線（比較用のデータ）は1つ目が約0.4〜0.5、2つ目が約0.2で、その後はゆるやかに下がります。青い線が赤い線を上回るのは3つ目まで。" width="576">
+<img src="exploratory-factor-analysis_files/figure-html/fig-efa-parallel-1.png" class="img-fluid figure-img" alt="横軸が因子の番号（1〜15）、縦軸が固有値の折れ線グラフ。青い実線（実データ）は1つ目が約4.9、2つ目が約1.3、3つ目が約1.1で、4つ目は約0になり、その後はゆるやかに下がります。赤い点線と破線（比較用のデータ）は1つ目が約0.4、2つ目が約0.2で、その後はゆるやかに下がります。青い線が赤い線を上回るのは3つ目まで。" width="576">
 </div>
 <figcaption class="quarto-float-caption-bottom quarto-float-caption quarto-float-fig" id="fig-efa-parallel-caption-0ceaefa1-69ba-4598-a22c-09a6ac19f8ca">
 図&nbsp;2: 平行分析の結果。青い線が実データ、赤い2本の線が比較に使うデータの固有値です。
@@ -1017,6 +1019,7 @@ Cumulative Var 0.185 0.357 0.528 0.539</code></pre>
 </div>
 <p>ある尺度の5番だけ因子負荷量が約−0.6と負になっている場合は、逆転処理をしていない列を分析しています。分析した列名に <code>_r</code> が付いているかを確かめてください。</p>
 <p><code>GPArotation is required for the Kaiser normalization</code> というエラーが出た場合は、<code>GPArotation</code> がインストールされていません。<a href="#sec-setup">準備</a>のコードの2行目を実行してください。</p>
+<p><code>Can't fork the R session in Positron.</code> というエラーが出た場合は、<code>psych::fa.parallel()</code> の前に <code>options(mc.cores = 1)</code> を置いて実行し直してください。</p>
 <p>因子の列名が <code>MR1</code> などになっている場合は、<code>fm = "ml"</code> が抜けています。<code>psych::fa()</code> の既定の最小残差法で推定した結果です。本文と照合するため、最尤法を指定し直してください。</p>
 <p><code>With factor correlations of</code> の表が表示されない場合は、プロマックス回転になっていません。他の尺度の質問への因子負荷量も0.1〜0.2程度の大きさになります。この例は<a href="#exercise-check-code">問3</a>で扱います。</p>
 <p>AIが <code>factanal()</code> という関数で因子分析を行うコードを返すこともあります。<code>factanal()</code> もRに最初から含まれる最尤法の関数ですが、プロマックス回転の計算方法が <code>psych::fa()</code> と少し違います。この教材では <code>psych::fa()</code> を使うので、<code>psych::fa()</code> で推定するよう依頼し直してください。</p>
@@ -1279,8 +1282,9 @@ life_satisfaction_5_r  0.647 -0.309  0.362</code></pre>
 <span id="cb31-6"><a href="#cb31-6" aria-hidden="true" tabindex="-1"></a>                life_satisfaction_4, life_satisfaction_5_r)</span></code></pre></div><button title="コピー" class="code-copy-button"><i class="bi"></i></button></div>
 </div>
 <div class="cell">
-<div class="code-copy-outer-scaffold"><div class="sourceCode cell-code" id="cb32"><pre class="sourceCode r code-with-copy"><code class="sourceCode r"><span id="cb32-1"><a href="#cb32-1" aria-hidden="true" tabindex="-1"></a><span class="fu">set.seed</span>(<span class="dv">2026</span>)</span>
-<span id="cb32-2"><a href="#cb32-2" aria-hidden="true" tabindex="-1"></a>psych<span class="sc">::</span><span class="fu">fa.parallel</span>(sl_items, <span class="at">fm =</span> <span class="st">"ml"</span>, <span class="at">fa =</span> <span class="st">"fa"</span>)</span></code></pre></div><button title="コピー" class="code-copy-button"><i class="bi"></i></button></div>
+<div class="code-copy-outer-scaffold"><div class="sourceCode cell-code" id="cb32"><pre class="sourceCode r code-with-copy"><code class="sourceCode r"><span id="cb32-1"><a href="#cb32-1" aria-hidden="true" tabindex="-1"></a><span class="fu">options</span>(<span class="at">mc.cores =</span> <span class="dv">1</span>)</span>
+<span id="cb32-2"><a href="#cb32-2" aria-hidden="true" tabindex="-1"></a><span class="fu">set.seed</span>(<span class="dv">2026</span>)</span>
+<span id="cb32-3"><a href="#cb32-3" aria-hidden="true" tabindex="-1"></a>psych<span class="sc">::</span><span class="fu">fa.parallel</span>(sl_items, <span class="at">fm =</span> <span class="st">"ml"</span>, <span class="at">fa =</span> <span class="st">"fa"</span>)</span></code></pre></div><button title="コピー" class="code-copy-button"><i class="bi"></i></button></div>
 <div class="cell-output cell-output-stdout">
 <pre><code>Parallel analysis suggests that the number of factors =  2  and the number of components =  NA </code></pre>
 </div>
@@ -1314,10 +1318,10 @@ Statistics by number of factors
 6 1.2e-02 0.00036     NA   NA</code></pre>
 </div>
 <div class="cell-output-display">
-<div id="fig-efa-ex-parallel" class="quarto-float quarto-figure quarto-figure-center anchored" alt="横軸が因子の番号（1〜10）、縦軸が固有値の折れ線グラフ。青い実線（実データ）は1つ目が約3.8、2つ目が約1.2で、3つ目は約0になり、その後はゆるやかに下がります。赤い点線と破線（比較用のデータ）は1つ目が約0.5で、その後はゆるやかに下がります。青い線が赤い線を上回るのは2つ目まで。">
+<div id="fig-efa-ex-parallel" class="quarto-float quarto-figure quarto-figure-center anchored" alt="横軸が因子の番号（1〜10）、縦軸が固有値の折れ線グラフ。青い実線（実データ）は1つ目が約3.8、2つ目が約1.2で、3つ目は約0になり、その後はゆるやかに下がります。赤い点線と破線（比較用のデータ）は1つ目が約0.3〜0.5で、その後はゆるやかに下がります。青い線が赤い線を上回るのは2つ目まで。">
 <figure class="quarto-float quarto-float-fig figure">
 <div aria-describedby="fig-efa-ex-parallel-caption-0ceaefa1-69ba-4598-a22c-09a6ac19f8ca">
-<img src="exploratory-factor-analysis_files/figure-html/fig-efa-ex-parallel-1.png" class="img-fluid figure-img" alt="横軸が因子の番号（1〜10）、縦軸が固有値の折れ線グラフ。青い実線（実データ）は1つ目が約3.8、2つ目が約1.2で、3つ目は約0になり、その後はゆるやかに下がります。赤い点線と破線（比較用のデータ）は1つ目が約0.5で、その後はゆるやかに下がります。青い線が赤い線を上回るのは2つ目まで。" width="576">
+<img src="exploratory-factor-analysis_files/figure-html/fig-efa-ex-parallel-1.png" class="img-fluid figure-img" alt="横軸が因子の番号（1〜10）、縦軸が固有値の折れ線グラフ。青い実線（実データ）は1つ目が約3.8、2つ目が約1.2で、3つ目は約0になり、その後はゆるやかに下がります。赤い点線と破線（比較用のデータ）は1つ目が約0.3〜0.5で、その後はゆるやかに下がります。青い線が赤い線を上回るのは2つ目まで。" width="576">
 </div>
 <figcaption class="quarto-float-caption-bottom quarto-float-caption quarto-float-fig" id="fig-efa-ex-parallel-caption-0ceaefa1-69ba-4598-a22c-09a6ac19f8ca">
 図&nbsp;3: ストレスと生活満足度の10の質問の平行分析の結果。
@@ -1536,8 +1540,9 @@ x6 0.16 0.13 0.12 0.49 0.47 1.00</code></pre>
 <h3 class="anchored" data-anchor-id="因子の数を調べて因子分析する">因子の数を調べて因子分析する</h3>
 <p>本文と同じように、平行分析で因子の数を調べます。<code>plot = FALSE</code> で図は描かず、示す因子の数だけを表示します。</p>
 <div class="cell">
-<div class="code-copy-outer-scaffold"><div class="sourceCode cell-code" id="cb52"><pre class="sourceCode r code-with-copy"><code class="sourceCode r"><span id="cb52-1"><a href="#cb52-1" aria-hidden="true" tabindex="-1"></a><span class="fu">set.seed</span>(<span class="dv">2026</span>)</span>
-<span id="cb52-2"><a href="#cb52-2" aria-hidden="true" tabindex="-1"></a>psych<span class="sc">::</span><span class="fu">fa.parallel</span>(sim, <span class="at">fm =</span> <span class="st">"ml"</span>, <span class="at">fa =</span> <span class="st">"fa"</span>, <span class="at">plot =</span> <span class="cn">FALSE</span>)</span></code></pre></div><button title="コピー" class="code-copy-button"><i class="bi"></i></button></div>
+<div class="code-copy-outer-scaffold"><div class="sourceCode cell-code" id="cb52"><pre class="sourceCode r code-with-copy"><code class="sourceCode r"><span id="cb52-1"><a href="#cb52-1" aria-hidden="true" tabindex="-1"></a><span class="fu">options</span>(<span class="at">mc.cores =</span> <span class="dv">1</span>)</span>
+<span id="cb52-2"><a href="#cb52-2" aria-hidden="true" tabindex="-1"></a><span class="fu">set.seed</span>(<span class="dv">2026</span>)</span>
+<span id="cb52-3"><a href="#cb52-3" aria-hidden="true" tabindex="-1"></a>psych<span class="sc">::</span><span class="fu">fa.parallel</span>(sim, <span class="at">fm =</span> <span class="st">"ml"</span>, <span class="at">fa =</span> <span class="st">"fa"</span>, <span class="at">plot =</span> <span class="cn">FALSE</span>)</span></code></pre></div><button title="コピー" class="code-copy-button"><i class="bi"></i></button></div>
 <div class="cell-output cell-output-stdout">
 <pre><code>Parallel analysis suggests that the number of factors =  2  and the number of components =  NA </code></pre>
 </div>
