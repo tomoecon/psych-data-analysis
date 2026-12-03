@@ -126,7 +126,7 @@ range(efa_items)
 
 ### 15の質問の相関
 
-因子分析は質問どうしの相関をもとに因子を推定します。15の質問の相関係数は105組あり、数値の表では全体の様子をつかみにくくなります。そこで、`psych::corPlot()` で相関係数の大きさを色で表した図を描きます。`upper = FALSE` と `diag = FALSE` は、対角線とその右上を描かない指定です。
+因子分析は質問どうしの相関をもとに因子を推定します。15の質問の相関係数は105組あり、数値の表では全体の様子をつかみにくくなります。そこで、`psych::corPlot()` で相関係数の大きさを色で表した図を描きます。`upper = FALSE` と `diag = FALSE` は、対角線とその右上を描かない指定です。`show.legend = FALSE` は図の右に色の目盛りを描かない指定です。目盛りを描くと、Plotsペインの幅が狭いときに `figure margins too large` というエラーが出ます。
 
 ```{r}
 #| label: fig-efa-cor
@@ -135,7 +135,7 @@ range(efa_items)
 #| fig-width: 7
 #| fig-height: 6.5
 psych::corPlot(efa_items, numbers = FALSE, upper = FALSE, diag = FALSE,
-               main = "")
+               show.legend = FALSE, main = "")
 ```
 
 同じ尺度の質問どうしの相関係数は0.40〜0.67で、図では濃い青の三角形が3つ並びます。社会的サポートと生活満足度の質問の間は薄い青で、相関係数は0.21〜0.38です。ストレスと他の2つの尺度の質問の間は薄い赤で、相関係数は−0.14〜−0.31です。回答は3つのまとまりに分かれそうです。相関係数の値は `round(cor(efa_items), 2)` で確かめられます。
