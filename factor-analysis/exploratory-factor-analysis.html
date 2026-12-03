@@ -588,10 +588,10 @@ window.Quarto = {
 </section>
 <section id="の質問の相関" class="level3">
 <h3 class="anchored" data-anchor-id="の質問の相関">15の質問の相関</h3>
-<p>因子分析は質問どうしの相関をもとに因子を推定します。15の質問の相関係数は105組あり、数値の表では全体の様子をつかみにくくなります。そこで、<code>psych::corPlot()</code> で相関係数の大きさを色で表した図を描きます。<code>upper = FALSE</code> と <code>diag = FALSE</code> は、対角線とその右上を描かない指定です。</p>
+<p>因子分析は質問どうしの相関をもとに因子を推定します。15の質問の相関係数は105組あり、数値の表では全体の様子をつかみにくくなります。そこで、<code>psych::corPlot()</code> で相関係数の大きさを色で表した図を描きます。<code>upper = FALSE</code> と <code>diag = FALSE</code> は、対角線とその右上を描かない指定です。<code>show.legend = FALSE</code> は図の右に色の目盛りを描かない指定です。目盛りを描くと、Plotsペインの幅が狭いときに <code>figure margins too large</code> というエラーが出ます。</p>
 <div class="cell">
 <div class="code-copy-outer-scaffold"><div class="sourceCode cell-code" id="cb9"><pre class="sourceCode r code-with-copy"><code class="sourceCode r"><span id="cb9-1"><a href="#cb9-1" aria-hidden="true" tabindex="-1"></a>psych<span class="sc">::</span><span class="fu">corPlot</span>(efa_items, <span class="at">numbers =</span> <span class="cn">FALSE</span>, <span class="at">upper =</span> <span class="cn">FALSE</span>, <span class="at">diag =</span> <span class="cn">FALSE</span>,</span>
-<span id="cb9-2"><a href="#cb9-2" aria-hidden="true" tabindex="-1"></a>               <span class="at">main =</span> <span class="st">""</span>)</span></code></pre></div><button title="コピー" class="code-copy-button"><i class="bi"></i></button></div>
+<span id="cb9-2"><a href="#cb9-2" aria-hidden="true" tabindex="-1"></a>               <span class="at">show.legend =</span> <span class="cn">FALSE</span>, <span class="at">main =</span> <span class="st">""</span>)</span></code></pre></div><button title="コピー" class="code-copy-button"><i class="bi"></i></button></div>
 <div class="cell-output-display">
 <div id="fig-efa-cor" class="quarto-float quarto-figure quarto-figure-center anchored" alt="15の質問の相関係数を色で表した三角形の図。縦軸と横軸に質問が社会的サポート、ストレス、生活満足度の順に並びます。同じ尺度の質問どうしの部分は濃い青の小さな三角形になり、それが対角線に沿って3つ並びます。社会的サポートと生活満足度の質問の間は薄い青、ストレスと他の2つの尺度の質問の間は薄い赤です。">
 <figure class="quarto-float quarto-float-fig figure">
