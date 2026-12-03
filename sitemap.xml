@@ -2,54 +2,58 @@
 <urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9">
   <url>
     <loc>https://tomoecon.github.io/psych-data-analysis/start/positron-setup.html</loc>
-    <lastmod>2026-11-13T01:57:47.738Z</lastmod>
+    <lastmod>2026-12-02T23:58:01.620Z</lastmod>
   </url>
   <url>
     <loc>https://tomoecon.github.io/psych-data-analysis/start/data-preprocessing.html</loc>
-    <lastmod>2026-11-13T01:57:47.736Z</lastmod>
+    <lastmod>2026-12-02T23:58:01.620Z</lastmod>
   </url>
   <url>
     <loc>https://tomoecon.github.io/psych-data-analysis/regression/simple-regression.html</loc>
-    <lastmod>2026-11-13T01:57:47.733Z</lastmod>
+    <lastmod>2026-12-02T23:58:01.619Z</lastmod>
   </url>
   <url>
     <loc>https://tomoecon.github.io/psych-data-analysis/regression/log-transform.html</loc>
-    <lastmod>2026-11-13T01:57:47.734Z</lastmod>
+    <lastmod>2026-12-02T23:58:01.618Z</lastmod>
   </url>
   <url>
     <loc>https://tomoecon.github.io/psych-data-analysis/glm/multinomial-logistic.html</loc>
-    <lastmod>2026-11-01T06:38:43.478Z</lastmod>
+    <lastmod>2026-11-06T08:33:07.200Z</lastmod>
   </url>
   <url>
     <loc>https://tomoecon.github.io/psych-data-analysis/factor-analysis/factor-analysis-basics.html</loc>
-    <lastmod>2026-11-25T00:58:20.745Z</lastmod>
+    <lastmod>2026-12-02T23:58:01.618Z</lastmod>
   </url>
   <url>
     <loc>https://tomoecon.github.io/psych-data-analysis/data/mock-survey.html</loc>
-    <lastmod>2026-11-13T01:57:47.737Z</lastmod>
+    <lastmod>2026-12-02T23:58:01.617Z</lastmod>
   </url>
   <url>
     <loc>https://tomoecon.github.io/psych-data-analysis/courses/graduate-schedule.html</loc>
-    <lastmod>2026-11-25T00:57:38.543Z</lastmod>
+    <lastmod>2026-12-03T03:05:53.196Z</lastmod>
   </url>
   <url>
     <loc>https://tomoecon.github.io/psych-data-analysis/courses/undergraduate-schedule.html</loc>
-    <lastmod>2026-11-25T00:57:38.889Z</lastmod>
+    <lastmod>2026-12-03T03:05:53.199Z</lastmod>
+  </url>
+  <url>
+    <loc>https://tomoecon.github.io/psych-data-analysis/factor-analysis/exploratory-factor-analysis.html</loc>
+    <lastmod>2026-12-03T03:07:21.892Z</lastmod>
   </url>
   <url>
     <loc>https://tomoecon.github.io/psych-data-analysis/glm/logistic-regression.html</loc>
-    <lastmod>2026-10-28T01:16:22.453Z</lastmod>
+    <lastmod>2026-11-06T08:33:07.200Z</lastmod>
   </url>
   <url>
     <loc>https://tomoecon.github.io/psych-data-analysis/index.html</loc>
-    <lastmod>2026-11-13T01:57:47.739Z</lastmod>
+    <lastmod>2026-12-02T23:58:01.618Z</lastmod>
   </url>
   <url>
     <loc>https://tomoecon.github.io/psych-data-analysis/regression/polynomial-regression.html</loc>
-    <lastmod>2026-11-13T01:57:47.735Z</lastmod>
+    <lastmod>2026-12-02T23:58:01.619Z</lastmod>
   </url>
   <url>
     <loc>https://tomoecon.github.io/psych-data-analysis/start/generative-ai.html</loc>
-    <lastmod>2026-11-13T01:57:47.738Z</lastmod>
+    <lastmod>2026-12-02T23:58:01.620Z</lastmod>
   </url>
 </urlset>
