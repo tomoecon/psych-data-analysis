@@ -3,7 +3,6 @@ title: "SEMの基礎"
 description: "構造方程式モデリング（SEM）で、因子どうしの影響の関係を1つのモデルとして推定します。パス図を測定方程式と構造方程式に書き直し、lavaanで推定して直接効果と間接効果を読み取ります。"
 date: 2026-12-08
 format: html
-draft: true
 # 日本語の図ラベルを描画するため、手元に導入済みのraggを使います。
 knitr:
   opts_chunk:
