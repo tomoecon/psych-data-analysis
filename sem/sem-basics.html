@@ -1,2 +1,1989 @@
 <!DOCTYPE html>
-<html xmlns="http://www.w3.org/1999/xhtml" lang="ja" xml:lang="ja"></html>
+<html xmlns="http://www.w3.org/1999/xhtml" lang="ja" xml:lang="ja"><head>
+
+<meta charset="utf-8">
+<meta name="generator" content="quarto-1.11.9">
+
+<meta name="viewport" content="width=device-width, initial-scale=1.0, user-scalable=yes">
+
+<meta name="dcterms.date" content="2026-12-08">
+<meta name="description" content="構造方程式モデリング（SEM）で、因子どうしの影響の関係を1つのモデルとして推定します。パス図を測定方程式と構造方程式に書き直し、lavaanで推定して直接効果と間接効果を読み取ります。">
+
+<title>SEMの基礎 – 心理学のためのデータ解析</title>
+<style>
+/* Default styles provided by pandoc.
+** See https://pandoc.org/MANUAL.html#variables-for-html for config info.
+*/
+span.smallcaps{font-variant: small-caps;}
+div.columns{display: flex; gap: 1.5em;}
+div.column{flex: auto;}
+@media screen {
+div.columns{gap: min(4vw, 1.5em);}
+div.column{overflow-x: auto;}
+}
+div.hanging-indent{margin-left: 1.5em; text-indent: -1.5em;}
+ul.task-list{list-style: none;}
+ul.task-list li input[type="checkbox"] {
+  width: 0.8em;
+  margin: 0 0.8em 0.2em -1em; /* quarto-specific, see https://github.com/quarto-dev/quarto-cli/issues/4556 */ 
+  vertical-align: middle;
+}
+/* CSS for syntax highlighting */
+html { -webkit-text-size-adjust: 100%; }
+pre > code.sourceCode { white-space: pre; position: relative; }
+pre > code.sourceCode > span { display: inline-block; line-height: 1.25; }
+pre > code.sourceCode > span:empty { height: 1.2em; }
+.sourceCode { overflow: visible; }
+code.sourceCode > span { color: inherit; text-decoration: inherit; }
+div.sourceCode { margin: 1em 0; }
+pre.sourceCode { margin: 0; }
+@media screen {
+div.sourceCode { overflow: auto; }
+}
+@media print {
+pre > code.sourceCode { white-space: pre-wrap; }
+pre > code.sourceCode > span { text-indent: -5em; padding-left: 5em; }
+}
+pre.numberSource code
+  { counter-reset: source-line 0; }
+pre.numberSource code > span
+  { position: relative; left: -4em; counter-increment: source-line; }
+pre.numberSource code > span > a:first-child::before
+  { content: counter(source-line);
+    position: relative; left: -1em; text-align: right; vertical-align: baseline;
+    border: none; display: inline-block;
+    -webkit-touch-callout: none; -webkit-user-select: none;
+    -khtml-user-select: none; -moz-user-select: none;
+    -ms-user-select: none; user-select: none;
+    padding: 0 4px; width: 4em;
+  }
+pre.numberSource { margin-left: 3em;  padding-left: 4px; }
+div.sourceCode
+  {   }
+@media screen {
+pre > code.sourceCode > span > a:first-child::before { text-decoration: underline; }
+}
+</style>
+
+
+<script src="../site_libs/quarto-nav/quarto-nav.js"></script>
+<script src="../site_libs/quarto-nav/headroom.min.js"></script>
+<script src="../site_libs/clipboard/clipboard.min.js"></script>
+<script src="../site_libs/quarto-search/autocomplete.umd.js"></script>
+<script src="../site_libs/quarto-search/fuse.min.js"></script>
+<script src="../site_libs/quarto-search/quarto-search.js"></script>
+<meta name="quarto:offset" content="../">
+<link href="../favicon.svg" rel="icon" type="image/svg+xml">
+<script src="../site_libs/quarto-html/quarto.js" type="module"></script>
+<script src="../site_libs/quarto-html/tabsets/tabsets.js" type="module"></script>
+<script src="../site_libs/quarto-html/scrollable-regions/scrollable-regions.js" type="module"></script>
+<script src="../site_libs/quarto-html/popper.min.js"></script>
+<script src="../site_libs/quarto-html/tippy.umd.min.js"></script>
+<script src="../site_libs/quarto-html/anchor.min.js"></script>
+<link href="../site_libs/quarto-html/tippy.css" rel="stylesheet">
+<link href="../site_libs/quarto-html/quarto-syntax-highlighting-93e1d27945367ee87e6bb66a83736caa.css" rel="stylesheet" id="quarto-text-highlighting-styles">
+<script src="../site_libs/bootstrap/bootstrap.min.js"></script>
+<link href="../site_libs/bootstrap/bootstrap-icons.css" rel="stylesheet">
+<link href="../site_libs/bootstrap/bootstrap-953ab3ed7334564d14e0e976ec442bd3.min.css" rel="stylesheet" append-hash="true" id="quarto-bootstrap" data-mode="light">
+<script id="quarto-search-options" type="application/json">{
+  "location": "navbar",
+  "copy-button": false,
+  "collapse-after": 3,
+  "panel-placement": "end",
+  "type": "overlay",
+  "limit": 50,
+  "keyboard-shortcut": [
+    "f",
+    "/",
+    "s"
+  ],
+  "language": {
+    "search-no-results-text": "一致なし",
+    "search-matching-documents-text": "一致した文書",
+    "search-copy-link-title": "検索へのリンクをコピー",
+    "search-hide-matches-text": "追加の検索結果を非表示",
+    "search-more-match-text": "追加の検索結果",
+    "search-more-matches-text": "追加の検索結果",
+    "search-clear-button-title": "消去",
+    "search-text-placeholder": "",
+    "search-detached-cancel-button-title": "取消",
+    "search-submit-button-title": "検索",
+    "search-label": "サーチ",
+    "search-box-placeholder-text": "検索"
+  }
+}</script>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin="">
+<link href="https://fonts.googleapis.com/css2?family=BIZ+UDPGothic:wght@400;700&amp;family=BIZ+UDGothic:wght@400;700&amp;family=Source+Code+Pro:wght@400;600&amp;display=swap" rel="stylesheet">
+<script>
+  // 印刷時に、畳んである参照コードを開いた状態にする
+  window.addEventListener("beforeprint", function () {
+    document.querySelectorAll("details").forEach(function (d) { d.open = true; });
+  });
+</script>
+
+  <script src="https://cdnjs.cloudflare.com/polyfill/v3/polyfill.min.js?features=es6"></script>
+  <script defer="" src="https://cdn.jsdelivr.net/npm/mathjax@4/tex-chtml.js" type="text/javascript"></script>
+
+<script type="text/javascript">
+const typesetMath = (el) => {
+  if (window.MathJax) {
+    // MathJax Typeset
+    window.MathJax.typeset([el]);
+  } else if (window.katex) {
+    // KaTeX Render
+    var mathElements = el.getElementsByClassName("math");
+    var macros = [];
+    for (var i = 0; i < mathElements.length; i++) {
+      var texText = mathElements[i].firstChild;
+      if (mathElements[i].tagName == "SPAN" && texText && texText.data) {
+        window.katex.render(texText.data, mathElements[i], {
+          displayMode: mathElements[i].classList.contains('display'),
+          throwOnError: false,
+          macros: macros,
+          fleqn: false
+        });
+      }
+    }
+  }
+}
+window.Quarto = {
+  typesetMath
+};
+</script>
+
+<meta property="og:title" content="SEMの基礎 – 心理学のためのデータ解析">
+<meta property="og:description" content="構造方程式モデリング（SEM）で、因子どうしの影響の関係を1つのモデルとして推定します。パス図を測定方程式と構造方程式に書き直し、lavaanで推定して直接効果と間接効果を読み取ります。">
+<meta property="og:image" content="https://tomoecon.github.io/psych-data-analysis/sem/sem-basics_files/figure-html/fig-sem-model-1.png">
+<meta property="og:site_name" content="心理学のためのデータ解析">
+<meta property="og:image:alt" content="パス図。中央に3つの楕円があり、左が社会的サポート、上がストレス、右が生活満足度。社会的サポートからストレスへの矢印にa、ストレスから生活満足度への矢印にb、社会的サポートから生活満足度への矢印にcと書かれています。下の四角形の年齢からは、社会的サポートと生活満足度へ矢印が伸びます。それぞれの楕円からは、その尺度の5つの質問を表す四角形へ細い矢印が伸びます。">
+<meta property="og:image:height" content="902">
+<meta property="og:image:width" content="1728">
+</head>
+
+<body class="nav-sidebar docked nav-fixed quarto-light"><a id="quarto-skip-link" class="visually-hidden-focusable" href="#quarto-document-content">メインコンテンツにスキップ</a>
+
+<div id="quarto-search-results"></div>
+  <header id="quarto-header" class="headroom fixed-top">
+    <nav class="navbar navbar-expand-lg " data-bs-theme="dark" aria-label="ウェブサイト">
+      <div class="navbar-container container-fluid">
+      <div class="navbar-brand-container mx-auto">
+    <a class="navbar-brand" href="../index.html">
+    <span class="navbar-title">心理学のためのデータ解析</span>
+    </a>
+  </div>
+          <button class="navbar-toggler" type="button" data-bs-toggle="collapse" data-bs-target="#navbarCollapse" aria-controls="navbarCollapse" aria-expanded="false" aria-label="ナビゲーションを切り替える" onclick="if (window.quartoToggleHeadroom) { window.quartoToggleHeadroom(); }">
+  <span class="navbar-toggler-icon"></span>
+</button>
+          <div class="collapse navbar-collapse" id="navbarCollapse">
+            <ul class="navbar-nav navbar-nav-scroll me-auto">
+  <li class="nav-item">
+    <a class="nav-link" href="../courses/undergraduate-schedule.html"> 
+<span class="menu-text">学部の日程</span></a>
+  </li>  
+  <li class="nav-item">
+    <a class="nav-link" href="../courses/graduate-schedule.html"> 
+<span class="menu-text">大学院の日程</span></a>
+  </li>  
+</ul>
+            <ul class="navbar-nav navbar-nav-scroll ms-auto">
+  <li class="nav-item compact">
+    <a class="nav-link" href="https://github.com/tomoecon/psych-data-analysis"> <i class="bi bi-github" role="img" aria-label="GitHub">
+</i> 
+<span class="menu-text"></span></a>
+  </li>  
+</ul>
+          </div> <!-- /navcollapse -->
+            <div class="quarto-navbar-tools">
+</div>
+            <div id="quarto-search" class="" title="サーチ"></div>
+      </div> <!-- /container-fluid -->
+    </nav>
+  <nav class="quarto-secondary-nav" aria-label="ツールバー">
+    <div class="container-fluid d-flex">
+      <button type="button" class="quarto-btn-toggle btn" data-bs-toggle="collapse" role="button" data-bs-target=".quarto-sidebar-collapse-item" aria-controls="quarto-sidebar" aria-expanded="false" aria-label="サイドバーを切り替える" onclick="if (window.quartoToggleHeadroom) { window.quartoToggleHeadroom(); }">
+        <i class="bi bi-layout-text-sidebar-reverse"></i>
+      </button>
+        <nav class="quarto-page-breadcrumbs" aria-label="パンくずリスト"><ol class="breadcrumb"><li class="breadcrumb-item"><a href="../sem/sem-basics.html">構造方程式モデリング</a></li><li class="breadcrumb-item"><a href="../sem/sem-basics.html">SEMの基礎</a></li></ol></nav>
+        <a class="flex-grow-1" data-bs-toggle="collapse" data-bs-target=".quarto-sidebar-collapse-item" onclick="if (window.quartoToggleHeadroom) { window.quartoToggleHeadroom(); }">      
+        </a>
+    </div>
+  </nav>
+</header>
+<!-- content -->
+<div id="quarto-content" class="quarto-container page-columns page-rows-contents page-layout-article page-navbar">
+<!-- sidebar -->
+  <nav id="quarto-sidebar" class="sidebar collapse collapse-horizontal quarto-sidebar-collapse-item sidebar-navigation docked overflow-auto" aria-label="セクション">
+    <div class="sidebar-menu-container"> 
+    <ul class="list-unstyled mt-1">
+        <li class="sidebar-item">
+  <div class="sidebar-item-container"> 
+  <a href="../index.html" class="sidebar-item-text sidebar-link">
+ <span class="menu-text">はじめに</span></a>
+  </div>
+</li>
+        <li class="sidebar-item sidebar-item-section">
+      <div class="sidebar-item-container"> 
+            <button type="button" class="sidebar-item-text sidebar-item-toggle sidebar-link text-start" data-bs-toggle="collapse" data-bs-target="#quarto-sidebar-section-1" aria-controls="quarto-sidebar-section-1" aria-expanded="true">
+ <span class="menu-text" id="quarto-sidebar-section-1-label">RとAIの使い方</span><i class="bi bi-chevron-right" aria-hidden="true"></i></button>
+      </div>
+      <ul id="quarto-sidebar-section-1" aria-labelledby="quarto-sidebar-section-1-label" class="collapse list-unstyled sidebar-section depth1 show">  
+          <li class="sidebar-item">
+  <div class="sidebar-item-container"> 
+  <a href="../start/positron-setup.html" class="sidebar-item-text sidebar-link">
+ <span class="menu-text">RとPositronのセットアップ</span></a>
+  </div>
+</li>
+          <li class="sidebar-item">
+  <div class="sidebar-item-container"> 
+  <a href="../start/generative-ai.html" class="sidebar-item-text sidebar-link">
+ <span class="menu-text">生成AIと統計プログラミング</span></a>
+  </div>
+</li>
+          <li class="sidebar-item">
+  <div class="sidebar-item-container"> 
+  <a href="../start/data-preprocessing.html" class="sidebar-item-text sidebar-link">
+ <span class="menu-text">データの前処理</span></a>
+  </div>
+</li>
+      </ul>
+  </li>
+        <li class="sidebar-item sidebar-item-section">
+      <div class="sidebar-item-container"> 
+            <button type="button" class="sidebar-item-text sidebar-item-toggle sidebar-link text-start" data-bs-toggle="collapse" data-bs-target="#quarto-sidebar-section-2" aria-controls="quarto-sidebar-section-2" aria-expanded="true">
+ <span class="menu-text" id="quarto-sidebar-section-2-label">回帰分析</span><i class="bi bi-chevron-right" aria-hidden="true"></i></button>
+      </div>
+      <ul id="quarto-sidebar-section-2" aria-labelledby="quarto-sidebar-section-2-label" class="collapse list-unstyled sidebar-section depth1 show">  
+          <li class="sidebar-item">
+  <div class="sidebar-item-container"> 
+  <a href="../regression/simple-regression.html" class="sidebar-item-text sidebar-link">
+ <span class="menu-text">単回帰モデル</span></a>
+  </div>
+</li>
+          <li class="sidebar-item">
+  <div class="sidebar-item-container"> 
+  <a href="../regression/log-transform.html" class="sidebar-item-text sidebar-link">
+ <span class="menu-text">対数変換</span></a>
+  </div>
+</li>
+          <li class="sidebar-item">
+  <div class="sidebar-item-container"> 
+  <a href="../regression/polynomial-regression.html" class="sidebar-item-text sidebar-link">
+ <span class="menu-text">多項式回帰</span></a>
+  </div>
+</li>
+      </ul>
+  </li>
+        <li class="sidebar-item sidebar-item-section">
+      <div class="sidebar-item-container"> 
+            <button type="button" class="sidebar-item-text sidebar-item-toggle sidebar-link text-start" data-bs-toggle="collapse" data-bs-target="#quarto-sidebar-section-3" aria-controls="quarto-sidebar-section-3" aria-expanded="true">
+ <span class="menu-text" id="quarto-sidebar-section-3-label">一般化線形モデル</span><i class="bi bi-chevron-right" aria-hidden="true"></i></button>
+      </div>
+      <ul id="quarto-sidebar-section-3" aria-labelledby="quarto-sidebar-section-3-label" class="collapse list-unstyled sidebar-section depth1 show">  
+          <li class="sidebar-item">
+  <div class="sidebar-item-container"> 
+  <a href="../glm/logistic-regression.html" class="sidebar-item-text sidebar-link">
+ <span class="menu-text">ロジスティック回帰</span></a>
+  </div>
+</li>
+          <li class="sidebar-item">
+  <div class="sidebar-item-container"> 
+  <a href="../glm/multinomial-logistic.html" class="sidebar-item-text sidebar-link">
+ <span class="menu-text">多項ロジスティック回帰</span></a>
+  </div>
+</li>
+      </ul>
+  </li>
+        <li class="sidebar-item sidebar-item-section">
+      <div class="sidebar-item-container"> 
+            <button type="button" class="sidebar-item-text sidebar-item-toggle sidebar-link text-start" data-bs-toggle="collapse" data-bs-target="#quarto-sidebar-section-4" aria-controls="quarto-sidebar-section-4" aria-expanded="true">
+ <span class="menu-text" id="quarto-sidebar-section-4-label">因子分析</span><i class="bi bi-chevron-right" aria-hidden="true"></i></button>
+      </div>
+      <ul id="quarto-sidebar-section-4" aria-labelledby="quarto-sidebar-section-4-label" class="collapse list-unstyled sidebar-section depth1 show">  
+          <li class="sidebar-item">
+  <div class="sidebar-item-container"> 
+  <a href="../factor-analysis/factor-analysis-basics.html" class="sidebar-item-text sidebar-link">
+ <span class="menu-text">因子分析の基礎</span></a>
+  </div>
+</li>
+          <li class="sidebar-item">
+  <div class="sidebar-item-container"> 
+  <a href="../factor-analysis/exploratory-factor-analysis.html" class="sidebar-item-text sidebar-link">
+ <span class="menu-text">探索的因子分析</span></a>
+  </div>
+</li>
+      </ul>
+  </li>
+        <li class="sidebar-item sidebar-item-section">
+      <div class="sidebar-item-container"> 
+            <button type="button" class="sidebar-item-text sidebar-item-toggle sidebar-link text-start" data-bs-toggle="collapse" data-bs-target="#quarto-sidebar-section-5" aria-controls="quarto-sidebar-section-5" aria-expanded="true">
+ <span class="menu-text" id="quarto-sidebar-section-5-label">構造方程式モデリング</span><i class="bi bi-chevron-right" aria-hidden="true"></i></button>
+      </div>
+      <ul id="quarto-sidebar-section-5" aria-labelledby="quarto-sidebar-section-5-label" class="collapse list-unstyled sidebar-section depth1 show">  
+          <li class="sidebar-item">
+  <div class="sidebar-item-container"> 
+  <a href="../sem/sem-basics.html" class="sidebar-item-text sidebar-link active">
+ <span class="menu-text">SEMの基礎</span></a>
+  </div>
+</li>
+      </ul>
+  </li>
+        <li class="sidebar-item sidebar-item-section">
+      <div class="sidebar-item-container"> 
+            <button type="button" class="sidebar-item-text sidebar-item-toggle sidebar-link text-start" data-bs-toggle="collapse" data-bs-target="#quarto-sidebar-section-6" aria-controls="quarto-sidebar-section-6" aria-expanded="true">
+ <span class="menu-text" id="quarto-sidebar-section-6-label">発展</span><i class="bi bi-chevron-right" aria-hidden="true"></i></button>
+      </div>
+      <ul id="quarto-sidebar-section-6" aria-labelledby="quarto-sidebar-section-6-label" class="collapse list-unstyled sidebar-section depth1 show">  
+      </ul>
+  </li>
+        <li class="sidebar-item sidebar-item-section">
+      <div class="sidebar-item-container"> 
+            <button type="button" class="sidebar-item-text sidebar-item-toggle sidebar-link text-start" data-bs-toggle="collapse" data-bs-target="#quarto-sidebar-section-7" aria-controls="quarto-sidebar-section-7" aria-expanded="true">
+ <span class="menu-text" id="quarto-sidebar-section-7-label">データ</span><i class="bi bi-chevron-right" aria-hidden="true"></i></button>
+      </div>
+      <ul id="quarto-sidebar-section-7" aria-labelledby="quarto-sidebar-section-7-label" class="collapse list-unstyled sidebar-section depth1 show">  
+          <li class="sidebar-item">
+  <div class="sidebar-item-container"> 
+  <a href="../data/mock-survey.html" class="sidebar-item-text sidebar-link">
+ <span class="menu-text">模擬調査データ</span></a>
+  </div>
+</li>
+      </ul>
+  </li>
+    </ul>
+    </div>
+</nav>
+<div id="quarto-sidebar-glass" class="quarto-sidebar-collapse-item" data-bs-toggle="collapse" data-bs-target=".quarto-sidebar-collapse-item"></div>
+<!-- margin-sidebar -->
+    <div id="quarto-margin-sidebar" class="sidebar margin-sidebar">
+        <nav id="TOC" role="doc-toc" aria-labelledby="toc-title" class="toc-active" data-toc-expanded="99">
+    <h2 id="toc-title">このページの内容</h2>
+   
+  <ul class="collapse">
+  <li><a href="#sec-purpose" id="toc-sec-purpose" class="nav-link active" data-scroll-target="#sec-purpose"><span class="header-section-number">1</span> 目的</a></li>
+  <li><a href="#sec-setup" id="toc-sec-setup" class="nav-link" data-scroll-target="#sec-setup"><span class="header-section-number">2</span> 準備</a></li>
+  <li><a href="#sec-spec" id="toc-sec-spec" class="nav-link" data-scroll-target="#sec-spec"><span class="header-section-number">3</span> 分析の仕様を言葉にする</a></li>
+  <li><a href="#sec-prompt" id="toc-sec-prompt" class="nav-link" data-scroll-target="#sec-prompt"><span class="header-section-number">4</span> AIへの指示例</a></li>
+  <li><a href="#sec-reference" id="toc-sec-reference" class="nav-link" data-scroll-target="#sec-reference"><span class="header-section-number">5</span> 参照コードと出力</a></li>
+  <li><a href="#sec-checks" id="toc-sec-checks" class="nav-link" data-scroll-target="#sec-checks"><span class="header-section-number">6</span> 検証チェックリスト</a></li>
+  <li><a href="#sec-interpretation" id="toc-sec-interpretation" class="nav-link" data-scroll-target="#sec-interpretation"><span class="header-section-number">7</span> 結果の解釈</a></li>
+  <li><a href="#sec-exercises" id="toc-sec-exercises" class="nav-link" data-scroll-target="#sec-exercises"><span class="header-section-number">8</span> 練習問題</a></li>
+  <li><a href="#sec-advanced" id="toc-sec-advanced" class="nav-link" data-scroll-target="#sec-advanced"><span class="header-section-number">9</span> 発展（任意）</a></li>
+  </ul>
+</nav>
+    </div>
+<!-- main -->
+<main class="content" id="quarto-document-content" tabindex="-1">
+
+<header id="title-block-header" class="quarto-title-block default"><nav class="quarto-page-breadcrumbs quarto-title-breadcrumbs d-none d-lg-block" aria-label="パンくずリスト"><ol class="breadcrumb"><li class="breadcrumb-item"><a href="../sem/sem-basics.html">構造方程式モデリング</a></li><li class="breadcrumb-item"><a href="../sem/sem-basics.html">SEMの基礎</a></li></ol></nav>
+<div class="quarto-title">
+<h1 class="title">SEMの基礎</h1>
+</div>
+
+<div>
+  <div class="description">
+    構造方程式モデリング（SEM）で、因子どうしの影響の関係を1つのモデルとして推定します。パス図を測定方程式と構造方程式に書き直し、lavaanで推定して直接効果と間接効果を読み取ります。
+  </div>
+</div>
+
+
+<div class="quarto-title-meta">
+
+    
+    <div>
+    <div class="quarto-title-meta-heading">公開</div>
+    <div class="quarto-title-meta-contents">
+      <p class="date">2026-12-08</p>
+    </div>
+  </div>
+  
+    <div>
+    <div class="quarto-title-meta-heading">最終更新</div>
+    <div class="quarto-title-meta-contents">
+      <p class="date-modified">2026-12-08</p>
+    </div>
+  </div>
+    
+  </div>
+  
+
+
+</header>
+
+
+<section id="sec-purpose" class="level2" data-number="1">
+<h2 data-number="1" class="anchored" data-anchor-id="sec-purpose"><span class="header-section-number">1</span> 目的</h2>
+<p>頼れる人がいると感じている人ほど、生活に満足している傾向があります。この関係には、頼れる人がいるとストレスが少なくなり、ストレスが少ないと生活に満足しやすいという経路も含まれているかもしれません。</p>
+<p><a href="../factor-analysis/exploratory-factor-analysis.html">探索的因子分析</a>では、15の質問の背後に社会的サポート・ストレス・生活満足度の3つの因子があることを確かめ、因子どうしの相関を求めました。このページでは、因子どうしの間に「どの因子がどの因子に影響するか」という関係を仮定し、その大きさを推定します。このような分析を構造方程式モデリング（SEM）と呼びます。</p>
+<p>模擬調査データの15の質問と年齢を使います。考えた関係をパス図に描き、Rのパッケージ <code>lavaan</code> で推定できる式に書き直します。推定した結果から、社会的サポートが生活満足度に直接与える影響とストレスを通じて与える影響を読み取ります。分析のコードはAIに作ってもらい、自分のPositronで実行して確かめましょう。</p>
+<p>「<a href="#sec-interpretation">第<span class="quarto-xref">7</span>節（結果の解釈）</a>」までを読んで実行し、「<a href="#sec-exercises">第<span class="quarto-xref">8</span>節（練習問題）</a>」に取り組んでください。推定した結果からRでパス図を描く方法は、任意の「<a href="#sec-advanced">第<span class="quarto-xref">9</span>節（発展）</a>」にあります。</p>
+</section>
+<section id="sec-setup" class="level2" data-number="2">
+<h2 data-number="2" class="anchored" data-anchor-id="sec-setup"><span class="header-section-number">2</span> 準備</h2>
+<div class="callout callout-style-simple callout-note no-icon callout-titled">
+<div class="callout-header d-flex align-content-center">
+<div class="callout-icon-container">
+<i class="callout-icon no-icon"></i>
+</div>
+<div class="callout-title-container flex-fill">
+<span class="screen-reader-only">ノート</span>先に確認する動画
+</div>
+</div>
+<div class="callout-body-container callout-body">
+<p>Moodleで指定された解説動画を確認してください。</p>
+</div>
+</div>
+<section id="調べたいこととデータ" class="level3">
+<h3 class="anchored" data-anchor-id="調べたいこととデータ">調べたいこととデータ</h3>
+<p>ここでは<a href="../data/mock-survey.html">模擬調査データ</a>を使います。成人1,000人が生活や仕事についてのアンケートに答えたと想定した架空のデータで、1行が1人です。本文で使うのは次の16列です。</p>
+<table class="caption-top table">
+<colgroup>
+<col style="width: 33%">
+<col style="width: 33%">
+<col style="width: 33%">
+</colgroup>
+<thead>
+<tr class="header">
+<th>列名</th>
+<th>内容</th>
+<th>値</th>
+</tr>
+</thead>
+<tbody>
+<tr class="odd">
+<td><code>support_1</code>〜<code>support_5</code></td>
+<td>社会的サポート（周囲の人に頼れると感じているか）についての5つの質問</td>
+<td>1〜5の整数</td>
+</tr>
+<tr class="even">
+<td><code>stress_1</code>〜<code>stress_5</code></td>
+<td>ストレス（ストレスをどの程度感じているか）についての5つの質問</td>
+<td>1〜5の整数</td>
+</tr>
+<tr class="odd">
+<td><code>life_satisfaction_1</code>〜<code>life_satisfaction_5</code></td>
+<td>生活満足度（生活に満足しているか）についての5つの質問</td>
+<td>1〜5の整数</td>
+</tr>
+<tr class="even">
+<td><code>age</code></td>
+<td>年齢</td>
+<td>20〜79の整数（歳）</td>
+</tr>
+</tbody>
+</table>
+<p>15の質問は探索的因子分析で使ったものと同じです。どの質問にも1（まったくあてはまらない）から5（とてもよくあてはまる）までの5段階で答えています。各尺度の5番は逆転項目（他の質問と意味の向きが逆になっている質問）です。質問文は<a href="../factor-analysis/exploratory-factor-analysis.html">探索的因子分析</a>の準備の表か、コードブックで確認できます。</p>
+<p>知りたいことは次の2つです。</p>
+<ol type="1">
+<li>社会的サポートが高い人ほど、ストレスが低く生活満足度が高いか。</li>
+<li>社会的サポートと生活満足度の関係のうち、ストレスを通じた部分はどの程度か。</li>
+</ol>
+<p>年齢は、社会的サポートと生活満足度の両方に関係しうる背景の変数としてモデルに加えます。</p>
+<div class="callout callout-style-simple callout-note no-icon callout-titled">
+<div class="callout-header d-flex align-content-center">
+<div class="callout-icon-container">
+<i class="callout-icon no-icon"></i>
+</div>
+<div class="callout-title-container flex-fill">
+<span class="screen-reader-only">ノート</span>模擬データについて
+</div>
+</div>
+<div class="callout-body-container callout-body">
+<p>実際の調査の結果ではありません。質問文は授業用に作成したもので、社会的サポートやストレス、生活満足度を適切に測れるかどうかは検証していません。回答の作り方は「<a href="#sec-interpretation">第<span class="quarto-xref">7</span>節（結果の解釈）</a>」の折りたたみで説明します。欠損値はありません。</p>
+</div>
+</div>
+</section>
+<section id="ファイルとrの準備" class="level3">
+<h3 class="anchored" data-anchor-id="ファイルとrの準備">ファイルとRの準備</h3>
+<p>RとPositronの導入、フォルダの開き方やコードの実行方法は、「<a href="../start/positron-setup.html">RとPositronのセットアップ</a>」で確認してください。Positronで授業用フォルダを開き、今回のコードを保存するRスクリプトを用意します。例えば、<code>sem-basics.R</code> という名前で保存してください。</p>
+<p><a href="../data/mock_survey.csv" download="mock_survey.csv">模擬調査データのCSV</a>をダウンロードし、Positronで開いている授業用フォルダに保存してください。ファイル名は <code>mock_survey.csv</code> です。ほかのページで保存したCSVがこのフォルダにあれば、そのファイルを使えます。<a href="../data/mock_survey_codebook.md" download="mock_survey_codebook.md">コードブック（データの説明書）</a>にはすべての列の説明があります。</p>
+<p><code>readr</code> はCSVの読み込み、<code>dplyr</code> は列の追加に使います。tidyverseを導入済みなら、この2つの追加のインストールは不要です。</p>
+<p>構造方程式モデリングには <code>lavaan</code> というパッケージを使います。次のコードを一度だけ実行して、インストールしてください。</p>
+<div class="cell">
+<div class="code-copy-outer-scaffold"><div class="sourceCode cell-code" id="cb1"><pre class="sourceCode r code-with-copy"><code class="sourceCode r"><span id="cb1-1"><a href="#cb1-1" aria-hidden="true" tabindex="-1"></a><span class="fu">install.packages</span>(<span class="st">"lavaan"</span>)</span></code></pre></div><button title="コピー" class="code-copy-button"><i class="bi"></i></button></div>
+</div>
+</section>
+<section id="csvの読み込みと逆転処理" class="level3">
+<h3 class="anchored" data-anchor-id="csvの読み込みと逆転処理">CSVの読み込みと逆転処理</h3>
+<p>まず、CSVを読み込んで <code>survey</code> という名前で保存します。<code>nrow()</code> で1,000人分あることを確認してください。</p>
+<div class="cell">
+<div class="code-copy-outer-scaffold"><div class="sourceCode cell-code" id="cb2"><pre class="sourceCode r code-with-copy"><code class="sourceCode r"><span id="cb2-1"><a href="#cb2-1" aria-hidden="true" tabindex="-1"></a>survey <span class="ot">&lt;-</span> readr<span class="sc">::</span><span class="fu">read_csv</span>(<span class="st">"mock_survey.csv"</span>, <span class="at">show_col_types =</span> <span class="cn">FALSE</span>)</span>
+<span id="cb2-2"><a href="#cb2-2" aria-hidden="true" tabindex="-1"></a><span class="fu">nrow</span>(survey)</span></code></pre></div><button title="コピー" class="code-copy-button"><i class="bi"></i></button></div>
+</div>
+<div class="cell">
+<div class="cell-output cell-output-stdout">
+<pre><code>[1] 1000</code></pre>
+</div>
+</div>
+<p>次に、3つの尺度の5番を逆転処理します。因子分析のページと同じく、6から元の回答を引きます。逆転処理後の3列を加えた表を <code>sem_data</code> という名前で保存します。</p>
+<div class="cell">
+<div class="code-copy-outer-scaffold"><div class="sourceCode cell-code" id="cb4"><pre class="sourceCode r code-with-copy"><code class="sourceCode r"><span id="cb4-1"><a href="#cb4-1" aria-hidden="true" tabindex="-1"></a>sem_data <span class="ot">&lt;-</span> survey <span class="sc">|&gt;</span></span>
+<span id="cb4-2"><a href="#cb4-2" aria-hidden="true" tabindex="-1"></a>  dplyr<span class="sc">::</span><span class="fu">mutate</span>(<span class="at">support_5_r =</span> <span class="dv">6</span> <span class="sc">-</span> support_5,</span>
+<span id="cb4-3"><a href="#cb4-3" aria-hidden="true" tabindex="-1"></a>                <span class="at">stress_5_r =</span> <span class="dv">6</span> <span class="sc">-</span> stress_5,</span>
+<span id="cb4-4"><a href="#cb4-4" aria-hidden="true" tabindex="-1"></a>                <span class="at">life_satisfaction_5_r =</span> <span class="dv">6</span> <span class="sc">-</span> life_satisfaction_5)</span></code></pre></div><button title="コピー" class="code-copy-button"><i class="bi"></i></button></div>
+</div>
+<p><code>lavaan</code> はモデルの式に書いた列だけを分析に使います。そのため、因子分析のときのように分析する列だけを取り出す必要はありません。社会的サポートの5番で、逆転処理ができたかを確かめます。</p>
+<div class="cell">
+<div class="code-copy-outer-scaffold"><div class="sourceCode cell-code" id="cb5"><pre class="sourceCode r code-with-copy"><code class="sourceCode r"><span id="cb5-1"><a href="#cb5-1" aria-hidden="true" tabindex="-1"></a><span class="fu">table</span>(sem_data<span class="sc">$</span>support_5, sem_data<span class="sc">$</span>support_5_r)</span></code></pre></div><button title="コピー" class="code-copy-button"><i class="bi"></i></button></div>
+<div class="cell-output cell-output-stdout">
+<pre><code>   
+      1   2   3   4   5
+  1   0   0   0   0 111
+  2   0   0   0 215   0
+  3   0   0 320   0   0
+  4   0 238   0   0   0
+  5 116   0   0   0   0</code></pre>
+</div>
+</div>
+<p><code>table()</code> は2つの列の値の組み合わせごとに人数を数えます。行が元の回答、列が逆転処理後の値です。元の回答が1の人は逆転処理後に5、2の人は4になっていて、人数が入っているのは右上から左下への斜めの位置だけです。</p>
+<p>年齢の範囲も確かめます。</p>
+<div class="cell">
+<div class="code-copy-outer-scaffold"><div class="sourceCode cell-code" id="cb7"><pre class="sourceCode r code-with-copy"><code class="sourceCode r"><span id="cb7-1"><a href="#cb7-1" aria-hidden="true" tabindex="-1"></a><span class="fu">range</span>(sem_data<span class="sc">$</span>age)</span></code></pre></div><button title="コピー" class="code-copy-button"><i class="bi"></i></button></div>
+<div class="cell-output cell-output-stdout">
+<pre><code>[1] 20 79</code></pre>
+</div>
+</div>
+<p>年齢は20歳から79歳までです。</p>
+</section>
+</section>
+<section id="sec-spec" class="level2" data-number="3">
+<h2 data-number="3" class="anchored" data-anchor-id="sec-spec"><span class="header-section-number">3</span> 分析の仕様を言葉にする</h2>
+<section id="構造方程式モデリングとは" class="level3">
+<h3 class="anchored" data-anchor-id="構造方程式モデリングとは">構造方程式モデリングとは</h3>
+<p>これまでのページでは、2種類の分析を別々に行ってきました。回帰分析は、ある変数が別の変数とどう関係するかを調べる分析です。因子分析は、複数の質問への回答の背後にある因子を推定する分析です。</p>
+<p>構造方程式モデリングとは、この2つを1つのモデルにまとめて推定する方法です。因子分析で推定した因子は、そのまま回帰分析の被説明変数や説明変数として使えます。被説明変数が2つ以上あるモデルや、ある変数が別の変数を通じて影響する経路を含むモデルも推定できます。</p>
+<p>構造方程式モデリングは英語のStructural Equation Modelingを略してSEMと呼ばれます。共分散構造分析という名前も同じ分析を指し、解説動画ではこの名前を使っています。</p>
+</section>
+<section id="パス図" class="level3">
+<h3 class="anchored" data-anchor-id="パス図">パス図</h3>
+<p>構造方程式モデリングでは、変数どうしの関係をパス図という図に描いて整理します。パス図では、変数の種類と関係を次の記号で表します。</p>
+<table class="caption-top table">
+<thead>
+<tr class="header">
+<th>記号</th>
+<th>意味</th>
+</tr>
+</thead>
+<tbody>
+<tr class="odd">
+<td>四角形</td>
+<td>観測変数（データにある変数）。質問への回答や年齢</td>
+</tr>
+<tr class="even">
+<td>楕円</td>
+<td>潜在変数（データにない変数）。因子分析の因子に当たる</td>
+</tr>
+<tr class="odd">
+<td>一方向の矢印</td>
+<td>矢印の元の変数が先の変数に影響するという仮定</td>
+</tr>
+</tbody>
+</table>
+<p>今回のモデルをパス図に描くと、<a href="#fig-sem-model" class="quarto-xref">図&nbsp;1</a>のようになります。</p>
+<div class="cell">
+<div class="cell-output-display">
+<div id="fig-sem-model" class="quarto-float quarto-figure quarto-figure-center anchored" alt="パス図。中央に3つの楕円があり、左が社会的サポート、上がストレス、右が生活満足度。社会的サポートからストレスへの矢印にa、ストレスから生活満足度への矢印にb、社会的サポートから生活満足度への矢印にcと書かれています。下の四角形の年齢からは、社会的サポートと生活満足度へ矢印が伸びます。それぞれの楕円からは、その尺度の5つの質問を表す四角形へ細い矢印が伸びます。">
+<figure class="quarto-float quarto-float-fig figure">
+<div aria-describedby="fig-sem-model-caption-0ceaefa1-69ba-4598-a22c-09a6ac19f8ca">
+<img src="sem-basics_files/figure-html/fig-sem-model-1.png" class="img-fluid figure-img" alt="パス図。中央に3つの楕円があり、左が社会的サポート、上がストレス、右が生活満足度。社会的サポートからストレスへの矢印にa、ストレスから生活満足度への矢印にb、社会的サポートから生活満足度への矢印にcと書かれています。下の四角形の年齢からは、社会的サポートと生活満足度へ矢印が伸びます。それぞれの楕円からは、その尺度の5つの質問を表す四角形へ細い矢印が伸びます。" width="864">
+</div>
+<figcaption class="quarto-float-caption-bottom quarto-float-caption quarto-float-fig" id="fig-sem-model-caption-0ceaefa1-69ba-4598-a22c-09a6ac19f8ca">
+図&nbsp;1: 今回のモデルのパス図。太い矢印が因子と年齢の間の関係、細い矢印が因子と質問の関係です。a・b・cは矢印に付けた名前です。
+</figcaption>
+</figure>
+</div>
+</div>
+</div>
+<p>社会的サポート・ストレス・生活満足度は、データに列がない潜在変数なので楕円で描きます。15の質問への回答と年齢は観測変数なので四角形で描きます。</p>
+<p>楕円から四角形への細い矢印は、因子分析のモデルと同じ関係を表します。例えば、社会的サポートの因子が高い人ほど <code>support_1</code> に大きい値を答えるという関係です。太い矢印は、因子や年齢の間に仮定した影響の関係です。</p>
+<p>パス図には、矢印の先の変数ごとに誤差（矢印の元の変数では説明できない部分）も描くのが正式な描き方です。<a href="#fig-sem-model" class="quarto-xref">図&nbsp;1</a>では、見やすさのために誤差を省いています。解説動画には、2つの変数の相関を表す双方向の矢印も出てきます。今回のモデルには双方向の矢印はありません。</p>
+<p>矢印は分析する人が置いた仮定です。どの矢印を引くかは、理論や先行研究をもとに自分で決めます。データを分析しても、矢印の向きが正しいかどうかは分かりません。</p>
+</section>
+<section id="測定方程式と構造方程式" class="level3">
+<h3 class="anchored" data-anchor-id="測定方程式と構造方程式">測定方程式と構造方程式</h3>
+<p>パス図のモデルは、2種類の式の組み合わせに書き直せます。</p>
+<ul>
+<li>測定方程式：潜在変数がどの観測変数で測られているかを表す式。因子分析に対応します。</li>
+<li>構造方程式：変数どうしの影響の関係を表す式。回帰分析に対応します。</li>
+</ul>
+<p><code>lavaan</code> では、モデルを次の書き方で記述します。</p>
+<table class="caption-top table">
+<colgroup>
+<col style="width: 33%">
+<col style="width: 33%">
+<col style="width: 33%">
+</colgroup>
+<thead>
+<tr class="header">
+<th>式の種類</th>
+<th>書き方</th>
+<th>読み方</th>
+</tr>
+</thead>
+<tbody>
+<tr class="odd">
+<td>測定方程式</td>
+<td><code>潜在変数 =~ 観測変数1 + 観測変数2</code></td>
+<td>左辺の潜在変数を右辺の観測変数で測る</td>
+</tr>
+<tr class="even">
+<td>構造方程式</td>
+<td><code>被説明変数 ~ 説明変数1 + 説明変数2</code></td>
+<td>左辺の変数を右辺の変数で説明する</td>
+</tr>
+</tbody>
+</table>
+<p>測定方程式の左辺には、潜在変数に付ける名前を自分で決めて書きます。構造方程式の書き方は <code>lm()</code> の回帰式と同じです。構造方程式には、観測変数だけでなく測定方程式で定義した潜在変数も書けます。</p>
+<p><a href="#fig-sem-model" class="quarto-xref">図&nbsp;1</a>のモデルは、3つの測定方程式と3つの構造方程式になります。</p>
+<table class="caption-top table">
+<colgroup>
+<col style="width: 50%">
+<col style="width: 50%">
+</colgroup>
+<thead>
+<tr class="header">
+<th>パス図の部分</th>
+<th><code>lavaan</code> の式</th>
+</tr>
+</thead>
+<tbody>
+<tr class="odd">
+<td>社会的サポートの楕円から5つの質問への矢印</td>
+<td><code>support =~ support_1 + support_2 + support_3 + support_4 + support_5_r</code></td>
+</tr>
+<tr class="even">
+<td>ストレスの楕円から5つの質問への矢印</td>
+<td><code>stress =~ stress_1 + stress_2 + stress_3 + stress_4 + stress_5_r</code></td>
+</tr>
+<tr class="odd">
+<td>生活満足度の楕円から5つの質問への矢印</td>
+<td><code>life_satisfaction =~ life_satisfaction_1 + …（5つの質問）</code></td>
+</tr>
+<tr class="even">
+<td>年齢から社会的サポートへの矢印</td>
+<td><code>support ~ age</code></td>
+</tr>
+<tr class="odd">
+<td>社会的サポートからストレスへの矢印</td>
+<td><code>stress ~ support</code></td>
+</tr>
+<tr class="even">
+<td>社会的サポート・ストレス・年齢から生活満足度への矢印</td>
+<td><code>life_satisfaction ~ support + stress + age</code></td>
+</tr>
+</tbody>
+</table>
+<p>構造方程式は、矢印の先の変数ごとに1つ書きます。生活満足度には3本の矢印が向かっているので、右辺に3つの変数を並べます。</p>
+</section>
+<section id="直接効果と間接効果" class="level3">
+<h3 class="anchored" data-anchor-id="直接効果と間接効果">直接効果と間接効果</h3>
+<p><a href="#fig-sem-model" class="quarto-xref">図&nbsp;1</a>には、社会的サポートから生活満足度へ向かう経路が2つあります。</p>
+<ol type="1">
+<li>社会的サポートから生活満足度へ直接向かう矢印（c）。この矢印の係数を直接効果と呼びます。</li>
+<li>社会的サポートからストレスへ向かい（a）、ストレスから生活満足度へ向かう（b）経路。この経路による影響を間接効果と呼びます。</li>
+</ol>
+<p>間接効果の大きさは、経路にある2つの係数の積 <span class="math inline">\(a \times b\)</span> で表します。例えば、社会的サポートが1高いとストレスが0.5低く（<span class="math inline">\(a = -0.5\)</span>）、ストレスが1高いと生活満足度が0.4低い（<span class="math inline">\(b = -0.4\)</span>）とします。このとき、社会的サポートが1高いと、ストレスを通じて生活満足度は <span class="math inline">\((-0.5) \times (-0.4) = 0.2\)</span> 高くなります。</p>
+<p>直接効果と間接効果を足した <span class="math inline">\(c + a \times b\)</span> を総合効果と呼びます。</p>
+<p><code>lavaan</code> で間接効果を求めるには、係数に名前（ラベル）を付けます。構造方程式の説明変数の前に <code>a *</code> のように書くと、その係数に <code>a</code> というラベルが付きます。ラベルを使った計算は <code>:=</code> で定義します。</p>
+<div class="code-copy-outer-scaffold"><div class="sourceCode" id="cb9"><pre class="sourceCode r code-with-copy"><code class="sourceCode r"><span id="cb9-1"><a href="#cb9-1" aria-hidden="true" tabindex="-1"></a>stress <span class="sc">~</span> a <span class="sc">*</span> support</span>
+<span id="cb9-2"><a href="#cb9-2" aria-hidden="true" tabindex="-1"></a>life_satisfaction <span class="sc">~</span> c <span class="sc">*</span> support <span class="sc">+</span> b <span class="sc">*</span> stress <span class="sc">+</span> age</span>
+<span id="cb9-3"><a href="#cb9-3" aria-hidden="true" tabindex="-1"></a>indirect <span class="sc">:</span><span class="er">=</span> a <span class="sc">*</span> b</span>
+<span id="cb9-4"><a href="#cb9-4" aria-hidden="true" tabindex="-1"></a>total <span class="sc">:</span><span class="er">=</span> c <span class="sc">+</span> a <span class="sc">*</span> b</span></code></pre></div><button title="コピー" class="code-copy-button"><i class="bi"></i></button></div>
+<p><code>indirect := a * b</code> は、<code>a</code> と <code>b</code> の積を <code>indirect</code> という名前で求める指定です。<code>lavaan</code> は推定値に加えて、標準誤差とp値も計算します。</p>
+</section>
+<section id="今回の仕様" class="level3">
+<h3 class="anchored" data-anchor-id="今回の仕様">今回の仕様</h3>
+<table class="caption-top table">
+<colgroup>
+<col style="width: 50%">
+<col style="width: 50%">
+</colgroup>
+<thead>
+<tr class="header">
+<th>項目</th>
+<th>今回の仕様</th>
+</tr>
+</thead>
+<tbody>
+<tr class="odd">
+<td>データ</td>
+<td>逆転処理後の3列を加えた <code>sem_data</code></td>
+</tr>
+<tr class="even">
+<td>対象</td>
+<td>1,000人全員</td>
+</tr>
+<tr class="odd">
+<td>潜在変数</td>
+<td>社会的サポート（<code>support</code>）・ストレス（<code>stress</code>）・生活満足度（<code>life_satisfaction</code>）。それぞれ1〜4番と逆転処理後の5番の5つの質問で測る</td>
+</tr>
+<tr class="even">
+<td>観測変数</td>
+<td>15の質問（1〜5の整数）と年齢 <code>age</code>（20〜79歳）</td>
+</tr>
+<tr class="odd">
+<td>構造方程式</td>
+<td>社会的サポートを年齢で説明する。ストレスを社会的サポートで説明する。生活満足度を社会的サポート・ストレス・年齢で説明する</td>
+</tr>
+<tr class="even">
+<td>間接効果</td>
+<td>社会的サポートからストレスを通じて生活満足度へ向かう経路。総合効果も求める</td>
+</tr>
+<tr class="odd">
+<td>推定</td>
+<td><code>lavaan::sem()</code>。推定方法は既定の最尤法</td>
+</tr>
+<tr class="even">
+<td>数値の出力</td>
+<td>因子負荷量・構造方程式の係数・間接効果・総合効果。標準化推定値も表示する</td>
+</tr>
+</tbody>
+</table>
+<p>5段階の回答は、因子分析のページと同じく連続的な値とみなして分析します。モデルがデータにどの程度当てはまるかを表す適合度指標は、確認的因子分析のページで扱います。</p>
+</section>
+</section>
+<section id="sec-prompt" class="level2" data-number="4">
+<h2 data-number="4" class="anchored" data-anchor-id="sec-prompt"><span class="header-section-number">4</span> AIへの指示例</h2>
+<p>AIには、モデルを <code>lavaan</code> の式に書いて推定するコードを作ってもらいます。AIが返したコードは自分のPositronで実行します。AIには変数名や値の範囲などの説明だけを伝え、CSVや個々の回答は渡しません。</p>
+<p>「構造方程式モデリングで分析するコードを作ってください」とだけ頼むと、どの矢印を引くかをAIが決めてしまいます。指示には、測定方程式と構造方程式の内容を矢印1本ずつ書きます。潜在変数の名前と係数のラベルも指定しておくと、本文の出力と照合しやすくなります。</p>
+<div class="callout callout-style-simple callout-tip no-icon callout-titled">
+<div class="callout-header d-flex align-content-center">
+<div class="callout-icon-container">
+<i class="callout-icon no-icon"></i>
+</div>
+<div class="callout-title-container flex-fill">
+<span class="screen-reader-only">ヒント</span>AIへの指示例（全文）
+</div>
+</div>
+<div class="callout-body-container callout-body">
+<div class="code-copy-outer-scaffold"><div class="sourceCode" id="cb10"><pre class="sourceCode default prompt code-with-copy"><code class="sourceCode default"><span id="cb10-1"><a href="#cb10-1" aria-hidden="true" tabindex="-1"></a>Rのlavaanで構造方程式モデリングを行うコードを作ってください。実行は私がPositronで行います。</span>
+<span id="cb10-2"><a href="#cb10-2" aria-hidden="true" tabindex="-1"></a>データフレームsem_dataは準備済みです。成人1,000人の調査データで、欠損値はありません。</span>
+<span id="cb10-3"><a href="#cb10-3" aria-hidden="true" tabindex="-1"></a>使う列は、社会的サポートについての質問support_1〜support_4とsupport_5_r、ストレスについての質問stress_1〜stress_4とstress_5_r、生活満足度についての質問life_satisfaction_1〜life_satisfaction_4とlife_satisfaction_5_r、年齢ageです。</span>
+<span id="cb10-4"><a href="#cb10-4" aria-hidden="true" tabindex="-1"></a>質問の列は1〜5の整数で、_rの付いた列は逆転項目を6から引いて作った列です。ageは20〜79の整数（歳）です。</span>
+<span id="cb10-5"><a href="#cb10-5" aria-hidden="true" tabindex="-1"></a>測定方程式は3つです。潜在変数supportを社会的サポートの5列、stressをストレスの5列、life_satisfactionを生活満足度の5列で測ります。</span>
+<span id="cb10-6"><a href="#cb10-6" aria-hidden="true" tabindex="-1"></a>構造方程式は3つです。supportをageで説明します。stressをsupportで説明します。life_satisfactionをsupport、stress、ageで説明します。</span>
+<span id="cb10-7"><a href="#cb10-7" aria-hidden="true" tabindex="-1"></a>supportからstressへの係数にa、stressからlife_satisfactionへの係数にb、supportからlife_satisfactionへの係数にcというラベルを付けてください。</span>
+<span id="cb10-8"><a href="#cb10-8" aria-hidden="true" tabindex="-1"></a>間接効果indirectをa * b、総合効果totalをc + a * bとして、:= で定義してください。</span>
+<span id="cb10-9"><a href="#cb10-9" aria-hidden="true" tabindex="-1"></a>モデルをmodelという名前の文字列にし、lavaan::sem()で推定して結果をfitに保存してください。推定方法は既定のままにしてください。</span>
+<span id="cb10-10"><a href="#cb10-10" aria-hidden="true" tabindex="-1"></a>lavaan::summary()で結果を表示し、標準化推定値も表示（standardized = TRUE）してください。</span>
+<span id="cb10-11"><a href="#cb10-11" aria-hidden="true" tabindex="-1"></a>sem_dataを変更せず、列の追加や削除、逆転処理のやり直しはしないでください。</span>
+<span id="cb10-12"><a href="#cb10-12" aria-hidden="true" tabindex="-1"></a>代入は &lt;-、パイプは |&gt; を使い、関数はできるだけパッケージ名を付けてください。</span>
+<span id="cb10-13"><a href="#cb10-13" aria-hidden="true" tabindex="-1"></a>処理ごとに分け、短い説明を添えてください。</span></code></pre></div><button title="コピー" class="code-copy-button"><i class="bi"></i></button></div>
+</div>
+</div>
+<p>返ってきたコードをPositronのスクリプトに貼り、準備コードに続けて実行します。実行後は「<a href="#sec-checks">第<span class="quarto-xref">6</span>節（検証チェックリスト）</a>」と照らし合わせ、必要に応じて下の参照コードも開いてください。エラーが出たら、個人の回答データを含めず、エラーメッセージと該当するコードをAIに伝えて修正を依頼してください。</p>
+</section>
+<section id="sec-reference" class="level2" data-number="5">
+<h2 data-number="5" class="anchored" data-anchor-id="sec-reference"><span class="header-section-number">5</span> 参照コードと出力</h2>
+<p>自分のコードを実行してから開き、結果を照合してください。</p>
+<div class="callout callout-style-simple callout-caution no-icon callout-titled">
+<div class="callout-header d-flex align-content-center collapsed" data-bs-toggle="collapse" data-bs-target=".callout-4-contents" aria-controls="callout-4" aria-expanded="false" aria-label="Toggle callout">
+<div class="callout-icon-container">
+<i class="callout-icon no-icon"></i>
+</div>
+<div class="callout-title-container flex-fill">
+<span class="screen-reader-only">注意</span>参照コードと出力（実行してから開く）
+</div>
+<div class="callout-btn-toggle d-inline-block border-0 py-1 ps-1 pe-0 float-end"><i class="callout-toggle"></i></div>
+</div>
+<div id="callout-4" class="callout-4-contents callout-collapse collapse">
+<div class="callout-body-container callout-body">
+<p>まず、モデルを文字列として書き、<code>model</code> という名前で保存します。全体を引用符 <code>'</code> で囲み、1行に1つの式を書きます。</p>
+<div class="cell">
+<div class="code-copy-outer-scaffold"><div class="sourceCode cell-code" id="cb11"><pre class="sourceCode r code-with-copy"><code class="sourceCode r"><span id="cb11-1"><a href="#cb11-1" aria-hidden="true" tabindex="-1"></a>model <span class="ot">&lt;-</span> <span class="st">'</span></span>
+<span id="cb11-2"><a href="#cb11-2" aria-hidden="true" tabindex="-1"></a><span class="st">  # 測定方程式</span></span>
+<span id="cb11-3"><a href="#cb11-3" aria-hidden="true" tabindex="-1"></a><span class="st">  support =~ support_1 + support_2 + support_3 + support_4 + support_5_r</span></span>
+<span id="cb11-4"><a href="#cb11-4" aria-hidden="true" tabindex="-1"></a><span class="st">  stress =~ stress_1 + stress_2 + stress_3 + stress_4 + stress_5_r</span></span>
+<span id="cb11-5"><a href="#cb11-5" aria-hidden="true" tabindex="-1"></a><span class="st">  life_satisfaction =~ life_satisfaction_1 + life_satisfaction_2 +</span></span>
+<span id="cb11-6"><a href="#cb11-6" aria-hidden="true" tabindex="-1"></a><span class="st">    life_satisfaction_3 + life_satisfaction_4 + life_satisfaction_5_r</span></span>
+<span id="cb11-7"><a href="#cb11-7" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb11-8"><a href="#cb11-8" aria-hidden="true" tabindex="-1"></a><span class="st">  # 構造方程式</span></span>
+<span id="cb11-9"><a href="#cb11-9" aria-hidden="true" tabindex="-1"></a><span class="st">  support ~ age</span></span>
+<span id="cb11-10"><a href="#cb11-10" aria-hidden="true" tabindex="-1"></a><span class="st">  stress ~ a * support</span></span>
+<span id="cb11-11"><a href="#cb11-11" aria-hidden="true" tabindex="-1"></a><span class="st">  life_satisfaction ~ c * support + b * stress + age</span></span>
+<span id="cb11-12"><a href="#cb11-12" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb11-13"><a href="#cb11-13" aria-hidden="true" tabindex="-1"></a><span class="st">  # 間接効果と総合効果</span></span>
+<span id="cb11-14"><a href="#cb11-14" aria-hidden="true" tabindex="-1"></a><span class="st">  indirect := a * b</span></span>
+<span id="cb11-15"><a href="#cb11-15" aria-hidden="true" tabindex="-1"></a><span class="st">  total := c + a * b</span></span>
+<span id="cb11-16"><a href="#cb11-16" aria-hidden="true" tabindex="-1"></a><span class="st">'</span></span></code></pre></div><button title="コピー" class="code-copy-button"><i class="bi"></i></button></div>
+</div>
+<p>モデルの中の <code>#</code> から行末まではコメントで、推定には影響しません。式が長いときは、<code>+</code> の後で改行して次の行に続けられます。</p>
+<p><code>lavaan::sem()</code> でモデルを推定し、結果を <code>fit</code> に保存します。1つ目にモデル、<code>data</code> にデータフレームを指定します。</p>
+<div class="cell">
+<div class="code-copy-outer-scaffold"><div class="sourceCode cell-code" id="cb12"><pre class="sourceCode r code-with-copy"><code class="sourceCode r"><span id="cb12-1"><a href="#cb12-1" aria-hidden="true" tabindex="-1"></a>fit <span class="ot">&lt;-</span> lavaan<span class="sc">::</span><span class="fu">sem</span>(model, <span class="at">data =</span> sem_data)</span></code></pre></div><button title="コピー" class="code-copy-button"><i class="bi"></i></button></div>
+</div>
+<p><code>lavaan::summary()</code> で結果を表示します。<code>standardized = TRUE</code> は標準化推定値も表示する指定です。</p>
+<div class="cell">
+<div class="code-copy-outer-scaffold"><div class="sourceCode cell-code" id="cb13"><pre class="sourceCode r code-with-copy"><code class="sourceCode r"><span id="cb13-1"><a href="#cb13-1" aria-hidden="true" tabindex="-1"></a>lavaan<span class="sc">::</span><span class="fu">summary</span>(fit, <span class="at">standardized =</span> <span class="cn">TRUE</span>)</span></code></pre></div><button title="コピー" class="code-copy-button"><i class="bi"></i></button></div>
+<div class="cell-output cell-output-stdout">
+<pre><code>lavaan 0.7-4 ended normally after 36 iterations
+
+  Estimator                                         ML
+  Optimization method                           NLMINB
+  Number of model parameters                        35
+
+  Number of observations                          1000
+
+Model Test User Model:
+                                                      
+  Test statistic                               116.997
+  Degrees of freedom                               100
+  P-value (Chi-square)                           0.118
+                                                      
+  Browne's residual (NT model-based) test             
+  Test statistic                               112.622
+  Degrees of freedom                               100
+  P-value (Chi-square)                           0.183
+
+Parameter Estimates:
+
+  Standard errors                             Standard
+  Information                                 Expected
+  Information saturated (h1) model          Structured
+
+Latent Variables:
+                       Estimate  Std.Err  z-value  P(&gt;|z|)   Std.lv  Std.all
+  support =~                                                                
+    support_1             1.000                               0.846    0.737
+    support_2             0.979    0.047   21.043    0.000    0.828    0.715
+    support_3             0.961    0.048   20.196    0.000    0.813    0.686
+    support_4             1.113    0.047   23.542    0.000    0.941    0.811
+    support_5_r           0.847    0.047   18.103    0.000    0.716    0.614
+  stress =~                                                                 
+    stress_1              1.000                               0.917    0.792
+    stress_2              0.898    0.041   22.057    0.000    0.824    0.703
+    stress_3              0.852    0.041   20.963    0.000    0.781    0.672
+    stress_4              1.022    0.040   25.550    0.000    0.937    0.813
+    stress_5_r            0.734    0.041   17.860    0.000    0.674    0.581
+  life_satisfaction =~                                                      
+    life_stsfctn_1        1.000                               0.938    0.787
+    life_stsfctn_2        0.954    0.039   24.545    0.000    0.895    0.754
+    life_stsfctn_3        0.891    0.040   22.028    0.000    0.836    0.686
+    life_stsfctn_4        1.096    0.039   27.757    0.000    1.028    0.842
+    lf_stsfctn_5_r        0.812    0.039   20.736    0.000    0.761    0.651
+
+Regressions:
+                      Estimate  Std.Err  z-value  P(&gt;|z|)   Std.lv  Std.all
+  support ~                                                                
+    age                  0.017    0.002   10.368    0.000    0.020    0.352
+  stress ~                                                                 
+    support    (a)      -0.431    0.041  -10.450    0.000   -0.398   -0.398
+  life_satisfaction ~                                                      
+    support    (c)       0.344    0.041    8.375    0.000    0.310    0.310
+    stress     (b)      -0.304    0.035   -8.680    0.000   -0.298   -0.298
+    age                  0.017    0.002   10.137    0.000    0.018    0.306
+
+Variances:
+                   Estimate  Std.Err  z-value  P(&gt;|z|)   Std.lv  Std.all
+   .support_1         0.602    0.034   17.870    0.000    0.602    0.457
+   .support_2         0.654    0.036   18.417    0.000    0.654    0.488
+   .support_3         0.744    0.039   19.032    0.000    0.744    0.530
+   .support_4         0.459    0.030   15.085    0.000    0.459    0.341
+   .support_5_r       0.847    0.042   20.107    0.000    0.847    0.623
+   .stress_1          0.500    0.031   16.046    0.000    0.500    0.373
+   .stress_2          0.693    0.037   18.747    0.000    0.693    0.505
+   .stress_3          0.742    0.038   19.341    0.000    0.742    0.549
+   .stress_4          0.452    0.030   15.093    0.000    0.452    0.340
+   .stress_5_r        0.892    0.044   20.511    0.000    0.892    0.663
+   .life_stsfctn_1    0.540    0.031   17.477    0.000    0.540    0.380
+   .life_stsfctn_2    0.609    0.033   18.446    0.000    0.609    0.432
+   .life_stsfctn_3    0.784    0.040   19.734    0.000    0.784    0.529
+   .life_stsfctn_4    0.432    0.029   15.059    0.000    0.432    0.290
+   .lf_stsfctn_5_r    0.788    0.039   20.199    0.000    0.788    0.576
+   .support           0.627    0.050   12.616    0.000    0.876    0.876
+   .stress            0.709    0.052   13.661    0.000    0.842    0.842
+   .life_satisfctn    0.490    0.037   13.134    0.000    0.556    0.556
+
+Defined Parameters:
+                   Estimate  Std.Err  z-value  P(&gt;|z|)   Std.lv  Std.all
+    indirect          0.131    0.019    7.036    0.000    0.118    0.118
+    total             0.475    0.041   11.605    0.000    0.428    0.428</code></pre>
+</div>
+<div class="cell-output cell-output-stderr">
+<pre><code>lavaan NOTE:  
+   Standard errors and confidence intervals of the (nonlinear) defined (:=) 
+   parameters are based on the first-order delta method; for strongly 
+   nonlinear definitions, se_def = "mc" (Monte Carlo) or se = "bootstrap" may 
+   be more accurate.</code></pre>
+</div>
+</div>
+<p>出力は次の部分に分かれています。</p>
+<table class="caption-top table">
+<colgroup>
+<col style="width: 50%">
+<col style="width: 50%">
+</colgroup>
+<thead>
+<tr class="header">
+<th>出力の部分</th>
+<th>内容</th>
+</tr>
+</thead>
+<tbody>
+<tr class="odd">
+<td>最初の行から <code>Number of observations</code> まで</td>
+<td>推定が終わったこと・推定方法・推定した値の数・分析人数</td>
+</tr>
+<tr class="even">
+<td><code>Model Test User Model</code></td>
+<td>モデルの当てはまりの検定。このページでは当てはまりの評価には使わず、チェックリストでモデルの確認にだけ使います</td>
+</tr>
+<tr class="odd">
+<td><code>Latent Variables</code></td>
+<td>測定方程式の結果（因子負荷量）</td>
+</tr>
+<tr class="even">
+<td><code>Regressions</code></td>
+<td>構造方程式の結果（係数）</td>
+</tr>
+<tr class="odd">
+<td><code>Variances</code></td>
+<td>誤差の分散</td>
+</tr>
+<tr class="even">
+<td><code>Defined Parameters</code></td>
+<td><code>:=</code> で定義した間接効果と総合効果</td>
+</tr>
+</tbody>
+</table>
+<p><code>Latent Variables</code> の <code>life_stsfctn_1</code> は <code>life_satisfaction_1</code> のことです。<code>lavaan::summary()</code> は長い変数名を縮めて表示します。<code>Regressions</code> の <code>(a)</code> などの括弧は、係数に付けたラベルです。</p>
+<p>最後の <code>lavaan NOTE</code> はエラーではありません。<code>:=</code> で定義した値の標準誤差を近似的な方法で求めたことを知らせるメッセージです。</p>
+</div>
+</div>
+</div>
+</section>
+<section id="sec-checks" class="level2" data-number="6">
+<h2 data-number="6" class="anchored" data-anchor-id="sec-checks"><span class="header-section-number">6</span> 検証チェックリスト</h2>
+<div class="callout callout-style-simple callout-important no-icon callout-titled">
+<div class="callout-header d-flex align-content-center">
+<div class="callout-icon-container">
+<i class="callout-icon no-icon"></i>
+</div>
+<div class="callout-title-container flex-fill">
+<span class="screen-reader-only">重要</span>検証チェックリスト
+</div>
+</div>
+<div class="callout-body-container callout-body">
+<ul class="task-list">
+<li><label><input type="checkbox">出力の最初の行は <code>lavaan 0.7-4 ended normally after 36 iterations</code> のように <code>ended normally</code> を含むか（バージョンと反復の回数は違ってもよい）。</label></li>
+<li><label><input type="checkbox"><code>Number of observations</code> は1000、<code>Number of model parameters</code> は35か。</label></li>
+<li><label><input type="checkbox"><code>Latent Variables</code> に <code>support</code>・<code>stress</code>・<code>life_satisfaction</code> の3つがあり、それぞれに5つの質問が並ぶか。5番は <code>_r</code> の付いた列か。</label></li>
+<li><label><input type="checkbox">因子負荷量の <code>Std.all</code> は15問とも約0.58〜0.84の範囲にあるか。</label></li>
+<li><label><input type="checkbox"><code>Regressions</code> の <code>Estimate</code> は <code>a</code> が約−0.431、<code>b</code> が約−0.304、<code>c</code> が約0.344か。<code>age</code> の係数は2つとも約0.017か。</label></li>
+<li><label><input type="checkbox"><code>Regressions</code> の <code>Std.all</code> は <code>a</code> が約−0.398、<code>b</code> が約−0.298、<code>c</code> が約0.310か。</label></li>
+<li><label><input type="checkbox"><code>Defined Parameters</code> の <code>indirect</code> は約0.131（<code>Std.all</code> は約0.118）、<code>total</code> は約0.475（<code>Std.all</code> は約0.428）か。</label></li>
+<li><label><input type="checkbox"><code>Model Test User Model</code> の <code>Test statistic</code> は約116.997、<code>Degrees of freedom</code> は100か。</label></li>
+</ul>
+</div>
+</div>
+<p>最後の項目は、推定したモデルが本文と同じかを確かめるためのものです。矢印の引き方が本文と違うと、多くの場合この2つの値が変わります。値の意味は確認的因子分析のページで扱います。</p>
+<p>ある尺度の5番だけ因子負荷量が負になっている場合は、逆転処理をしていない列を分析しています。モデルの式の列名に <code>_r</code> が付いているかを確かめてください。</p>
+<p>結果が <code>Length  Class   Mode</code> で始まる3行だけになる場合は、<code>summary(fit)</code> と書いています。<code>lavaan::summary(fit, standardized = TRUE)</code> と書くか、スクリプトの最初で <code>library(lavaan)</code> を実行してください。AIが <code>library(lavaan)</code> を使って <code>sem()</code> や <code>summary()</code> と書いたコードを返した場合は、そのまま使えます。</p>
+<p><code>Std.lv</code> と <code>Std.all</code> の列がない場合は、<code>standardized = TRUE</code> が抜けています。</p>
+<p><code>Latent Variables</code> の各因子の1番の <code>Estimate</code> が1.000になっていない場合は、AIが <code>std.lv = TRUE</code> を加えています。これは1番の因子負荷量を1に固定する代わりに、因子の分散（矢印が向かっている因子では誤差の分散）を1に固定する指定です。<code>Std.all</code> の値は変わりませんが、<code>Estimate</code> の値が本文と変わります。本文と照合するため、この指定を外すよう依頼し直してください。</p>
+<p><code>Estimate</code> は本文と同じなのに <code>Std.Err</code> が少し違い、実行に時間がかかった場合は、AIが <code>se = "bootstrap"</code> を加えています。これは標準誤差をブートストラップ法（データから何度も抽出し直して推定を繰り返す方法）で求める指定です。誤りではありませんが、本文と照合するには既定のままにします。</p>
+<p>AIが <code>lavaan::cfa()</code> で推定するコードを返すこともあります。今回のモデルでは <code>lavaan::sem()</code> と同じ結果になりますが、この教材では構造方程式を含むモデルに <code>lavaan::sem()</code> を使います。</p>
+</section>
+<section id="sec-interpretation" class="level2" data-number="7">
+<h2 data-number="7" class="anchored" data-anchor-id="sec-interpretation"><span class="header-section-number">7</span> 結果の解釈</h2>
+<section id="出力の列の読み方" class="level3">
+<h3 class="anchored" data-anchor-id="出力の列の読み方">出力の列の読み方</h3>
+<p><code>Latent Variables</code>・<code>Regressions</code>・<code>Defined Parameters</code> の表には同じ6つの列が並びます。</p>
+<table class="caption-top table">
+<colgroup>
+<col style="width: 50%">
+<col style="width: 50%">
+</colgroup>
+<thead>
+<tr class="header">
+<th>列</th>
+<th>内容</th>
+</tr>
+</thead>
+<tbody>
+<tr class="odd">
+<td><code>Estimate</code></td>
+<td>推定値。回答と年齢は元の単位、潜在変数は1番の質問を基準にした単位での値</td>
+</tr>
+<tr class="even">
+<td><code>Std.Err</code></td>
+<td>標準誤差</td>
+</tr>
+<tr class="odd">
+<td><code>z-value</code></td>
+<td>推定値を標準誤差で割った値</td>
+</tr>
+<tr class="even">
+<td><code>P(&gt;|z|)</code></td>
+<td>係数が0であるという帰無仮説を検定したp値</td>
+</tr>
+<tr class="odd">
+<td><code>Std.lv</code></td>
+<td>潜在変数だけを分散1にそろえたときの推定値</td>
+</tr>
+<tr class="even">
+<td><code>Std.all</code></td>
+<td>すべての変数を分散1にそろえたときの推定値（標準化推定値）</td>
+</tr>
+</tbody>
+</table>
+<p><code>Estimate</code> は、変数の単位によって大きさが変わります。<code>Std.all</code> はすべての変数を標準化したときの値で、係数どうしの大きさを比べるときに使います。このページでは <code>Estimate</code> と <code>Std.all</code> を読みます。</p>
+</section>
+<section id="測定方程式の結果" class="level3">
+<h3 class="anchored" data-anchor-id="測定方程式の結果">測定方程式の結果</h3>
+<p><code>Latent Variables</code> の表が測定方程式の結果です。各因子の1番（<code>support_1</code>・<code>stress_1</code>・<code>life_satisfaction_1</code>）の <code>Estimate</code> は1.000で、標準誤差やp値が表示されていません。これは推定した値ではなく、あらかじめ1に固定した値です。</p>
+<p>潜在変数はデータにない変数なので、そのままでは単位が決まりません。<code>lavaan</code> は、最初に書いた観測変数の因子負荷量を1に固定して単位を決めます。残りの4問の <code>Estimate</code> は、1番と比べた相対的な大きさです。</p>
+<p>因子と質問の関係の強さは <code>Std.all</code> で読みます。<code>Std.all</code> は15問とも0.58〜0.84で、どの質問にも因子がはっきり表れています。この値は、探索的因子分析で求めた因子負荷量（0.58〜0.85）とほぼ同じ大きさです。どの尺度でも逆転処理後の5番が最も小さいことも、探索的因子分析の結果と同じです。</p>
+</section>
+<section id="構造方程式の結果" class="level3">
+<h3 class="anchored" data-anchor-id="構造方程式の結果">構造方程式の結果</h3>
+<p><code>Regressions</code> の表が構造方程式の結果です。</p>
+<table class="caption-top table">
+<thead>
+<tr class="header">
+<th>矢印</th>
+<th>ラベル</th>
+<th style="text-align: right;"><code>Estimate</code></th>
+<th style="text-align: right;"><code>Std.all</code></th>
+</tr>
+</thead>
+<tbody>
+<tr class="odd">
+<td>年齢 → 社会的サポート</td>
+<td></td>
+<td style="text-align: right;">0.017</td>
+<td style="text-align: right;">0.352</td>
+</tr>
+<tr class="even">
+<td>社会的サポート → ストレス</td>
+<td><code>a</code></td>
+<td style="text-align: right;">−0.431</td>
+<td style="text-align: right;">−0.398</td>
+</tr>
+<tr class="odd">
+<td>社会的サポート → 生活満足度</td>
+<td><code>c</code></td>
+<td style="text-align: right;">0.344</td>
+<td style="text-align: right;">0.310</td>
+</tr>
+<tr class="even">
+<td>ストレス → 生活満足度</td>
+<td><code>b</code></td>
+<td style="text-align: right;">−0.304</td>
+<td style="text-align: right;">−0.298</td>
+</tr>
+<tr class="odd">
+<td>年齢 → 生活満足度</td>
+<td></td>
+<td style="text-align: right;">0.017</td>
+<td style="text-align: right;">0.306</td>
+</tr>
+</tbody>
+</table>
+<p>p値はどの係数も0.001未満です。</p>
+<p>社会的サポートからストレスへの係数 <code>a</code> は、標準化推定値で約−0.40です。社会的サポートの因子が1標準偏差高い人は、ストレスの因子が平均で約0.40標準偏差低いことを表します。</p>
+<p>生活満足度の構造方程式には説明変数が3つあるので、係数は重回帰分析と同じように読みます。<code>c</code> の標準化推定値は約0.31です。ストレスと年齢が同じ人どうしを比べても、社会的サポートが1標準偏差高い人は生活満足度が約0.31標準偏差高いことを表します。<code>b</code> は約−0.30で、社会的サポートと年齢が同じ人どうしを比べると、ストレスが高い人ほど生活満足度が低くなります。</p>
+<p>年齢の <code>Estimate</code> は1歳あたりの値なので、0.017と小さく見えます。10歳の違いに直すと約0.17です。標準化推定値は社会的サポートへの係数が約0.35、生活満足度への係数が約0.31で、年齢が高い人ほど社会的サポートも生活満足度も高い傾向があります。</p>
+<p>推定した標準化推定値をパス図に書き入れると、<a href="#fig-sem-result" class="quarto-xref">図&nbsp;2</a>のようになります。論文では、このように推定値を添えたパス図で結果を報告することがよくあります。</p>
+<div class="cell">
+<div class="cell-output-display">
+<div id="fig-sem-result" class="quarto-float quarto-figure quarto-figure-center anchored" alt="推定結果のパス図。社会的サポートからストレスへの矢印に−0.40、ストレスから生活満足度への矢印に−0.30、社会的サポートから生活満足度への矢印に0.31と書かれています。年齢から社会的サポートへの矢印は0.35、年齢から生活満足度への矢印は0.31です。楕円から質問への矢印には、社会的サポートが0.61〜0.81、ストレスが0.58〜0.81、生活満足度が0.65〜0.84の因子負荷量が書かれています。">
+<figure class="quarto-float quarto-float-fig figure">
+<div aria-describedby="fig-sem-result-caption-0ceaefa1-69ba-4598-a22c-09a6ac19f8ca">
+<img src="sem-basics_files/figure-html/fig-sem-result-1.png" class="img-fluid figure-img" alt="推定結果のパス図。社会的サポートからストレスへの矢印に−0.40、ストレスから生活満足度への矢印に−0.30、社会的サポートから生活満足度への矢印に0.31と書かれています。年齢から社会的サポートへの矢印は0.35、年齢から生活満足度への矢印は0.31です。楕円から質問への矢印には、社会的サポートが0.61〜0.81、ストレスが0.58〜0.81、生活満足度が0.65〜0.84の因子負荷量が書かれています。" width="864">
+</div>
+<figcaption class="quarto-float-caption-bottom quarto-float-caption quarto-float-fig" id="fig-sem-result-caption-0ceaefa1-69ba-4598-a22c-09a6ac19f8ca">
+図&nbsp;2: 推定結果のパス図。矢印の数値は標準化推定値です。
+</figcaption>
+</figure>
+</div>
+</div>
+</div>
+</section>
+<section id="直接効果間接効果総合効果" class="level3">
+<h3 class="anchored" data-anchor-id="直接効果間接効果総合効果">直接効果・間接効果・総合効果</h3>
+<p>社会的サポートから生活満足度への3つの効果は次のとおりです。</p>
+<table class="caption-top table">
+<thead>
+<tr class="header">
+<th>効果</th>
+<th>計算</th>
+<th style="text-align: right;"><code>Estimate</code></th>
+<th style="text-align: right;"><code>Std.all</code></th>
+</tr>
+</thead>
+<tbody>
+<tr class="odd">
+<td>直接効果</td>
+<td><code>c</code></td>
+<td style="text-align: right;">0.344</td>
+<td style="text-align: right;">0.310</td>
+</tr>
+<tr class="even">
+<td>間接効果</td>
+<td><code>a * b</code></td>
+<td style="text-align: right;">0.131</td>
+<td style="text-align: right;">0.118</td>
+</tr>
+<tr class="odd">
+<td>総合効果</td>
+<td><code>c + a * b</code></td>
+<td style="text-align: right;">0.475</td>
+<td style="text-align: right;">0.428</td>
+</tr>
+</tbody>
+</table>
+<p>間接効果の <code>Estimate</code> は <span class="math inline">\((-0.431) \times (-0.304) \approx 0.131\)</span> です。<code>a</code> も <code>b</code> も負なので、積は正になります。社会的サポートが高い人はストレスが低く、ストレスが低い人は生活満足度が高いので、この経路でも社会的サポートが高いほど生活満足度は高くなります。間接効果のp値は0.001未満です。</p>
+<p>総合効果は標準化推定値で約0.43です。そのうち間接効果は約0.12で、総合効果の約28%（0.118 ÷ 0.428）に当たります。社会的サポートと生活満足度の関係の一部はストレスを通じた経路で表せますが、直接効果のほうが大きいという結果です。</p>
+<div class="callout callout-style-simple callout-note no-icon callout-titled">
+<div class="callout-header d-flex align-content-center collapsed" data-bs-toggle="collapse" data-bs-target=".callout-6-contents" aria-controls="callout-6" aria-expanded="false" aria-label="Toggle callout">
+<div class="callout-icon-container">
+<i class="callout-icon no-icon"></i>
+</div>
+<div class="callout-title-container flex-fill">
+<span class="screen-reader-only">ノート</span>誤差の分散と説明できた割合
+</div>
+<div class="callout-btn-toggle d-inline-block border-0 py-1 ps-1 pe-0 float-end"><i class="callout-toggle"></i></div>
+</div>
+<div id="callout-6" class="callout-6-contents callout-collapse collapse">
+<div class="callout-body-container callout-body">
+<p><code>Variances</code> の表は誤差の分散です。変数名の前に <code>.</code> が付いている行は、矢印が向かっている変数の誤差（残差）の分散を表します。</p>
+<p><code>Std.all</code> の列は、その変数の分散のうち説明できなかった割合です。<code>.stress</code> は約0.842なので、ストレスの因子の分散のうち社会的サポートで説明できたのは約16%です。<code>.life_satisfctn</code> は約0.556で、生活満足度の因子の分散の約44%を社会的サポート・ストレス・年齢で説明できています。</p>
+<p>質問の行（<code>.support_1</code> など）の <code>Std.all</code> は、因子分析の独自性（回答の分散のうち因子で説明できない割合）に当たります。</p>
+</div>
+</div>
+</div>
+<div class="callout callout-style-simple callout-note no-icon callout-titled">
+<div class="callout-header d-flex align-content-center collapsed" data-bs-toggle="collapse" data-bs-target=".callout-7-contents" aria-controls="callout-7" aria-expanded="false" aria-label="Toggle callout">
+<div class="callout-icon-container">
+<i class="callout-icon no-icon"></i>
+</div>
+<div class="callout-title-container flex-fill">
+<span class="screen-reader-only">ノート</span>尺度得点を使った重回帰分析との違い
+</div>
+<div class="callout-btn-toggle d-inline-block border-0 py-1 ps-1 pe-0 float-end"><i class="callout-toggle"></i></div>
+</div>
+<div id="callout-7" class="callout-7-contents callout-collapse collapse">
+<div class="callout-body-container callout-body">
+<p>5つの質問の平均（尺度得点）を計算し、<code>lm()</code> で生活満足度の得点を社会的サポートの得点・ストレスの得点・年齢に回帰する方法もあります。この方法で求めた係数は、社会的サポートが約0.282、ストレスが約−0.287です。構造方程式モデリングの <code>c</code>（0.344）と <code>b</code>（−0.304）より、絶対値が小さくなります。</p>
+<p>尺度得点には、因子では説明できない質問ごとの誤差が含まれます。説明変数に誤差が含まれると、回帰係数は誤差がない場合の値からずれます。今回のデータでは、2つの係数とも0に近いほうへずれました。説明変数が複数あるときは、ずれの向きは決まっていません。構造方程式モデリングでは、測定方程式で誤差を分けたうえで因子どうしの関係を推定します。</p>
+</div>
+</div>
+</div>
+<div class="callout callout-style-simple callout-note no-icon callout-titled">
+<div class="callout-header d-flex align-content-center collapsed" data-bs-toggle="collapse" data-bs-target=".callout-8-contents" aria-controls="callout-8" aria-expanded="false" aria-label="Toggle callout">
+<div class="callout-icon-container">
+<i class="callout-icon no-icon"></i>
+</div>
+<div class="callout-title-container flex-fill">
+<span class="screen-reader-only">ノート</span>このデータの作り方と推定値
+</div>
+<div class="callout-btn-toggle d-inline-block border-0 py-1 ps-1 pe-0 float-end"><i class="callout-toggle"></i></div>
+</div>
+<div id="callout-8" class="callout-8-contents callout-collapse collapse">
+<div class="callout-body-container callout-body">
+<p>模擬調査データの回答は、実際に人に尋ねたものではありません。<a href="#fig-sem-model" class="quarto-xref">図&nbsp;1</a>と同じ形のモデルに沿って、乱数から作ったものです。</p>
+<ol type="1">
+<li>社会的サポートの因子の値は、標準化した年齢に0.3を掛けた値に乱数を足して作ります。</li>
+<li>ストレスの因子の値は、社会的サポートの因子の値に−0.4を掛けた値に乱数を足して作ります。</li>
+<li>生活満足度の因子の値は、次の3つの値に乱数を足して作ります。社会的サポートに0.3を掛けた値、標準化した年齢に0.3を掛けた値、ストレスに地域ごとの係数を掛けた値です。ストレスの係数は地域Aが−0.2、地域Bが−0.5で、どちらの地域も500人です。</li>
+<li>15の質問への回答は、それぞれの尺度の因子の値から作り、5段階に区切ります。</li>
+</ol>
+<p>社会的サポートとストレスの因子は分散が1になるように作ったので、係数は標準化推定値と比べられます。</p>
+<table class="caption-top table">
+<thead>
+<tr class="header">
+<th>係数</th>
+<th style="text-align: right;">作るときに決めた値</th>
+<th style="text-align: right;">今回の標準化推定値</th>
+</tr>
+</thead>
+<tbody>
+<tr class="odd">
+<td>社会的サポート → ストレス（<code>a</code>）</td>
+<td style="text-align: right;">−0.4</td>
+<td style="text-align: right;">−0.398</td>
+</tr>
+<tr class="even">
+<td>ストレス → 生活満足度（<code>b</code>）</td>
+<td style="text-align: right;">地域Aは−0.2、地域Bは−0.5</td>
+<td style="text-align: right;">−0.298</td>
+</tr>
+<tr class="odd">
+<td>社会的サポート → 生活満足度（<code>c</code>）</td>
+<td style="text-align: right;">0.3</td>
+<td style="text-align: right;">0.310</td>
+</tr>
+</tbody>
+</table>
+<p>生活満足度の因子は分散が1より少し大きいので、<code>b</code> と <code>c</code> の標準化推定値は決めた値と完全には対応しません。それでも、推定値は決めた値に近くなりました。<code>b</code> は2つの地域の中間の値です。地域によって係数が違うかどうかは、多母集団同時分析のページで調べます。</p>
+<p>実際の調査では、作るときに決めた値は分かりません。生成に使ったプログラムは、<a href="../data/mock-survey.html#sec-advanced">模擬調査データ</a>のページの「発展（任意）：模擬データを作り直す」からダウンロードできます。</p>
+</div>
+</div>
+</div>
+</section>
+<section id="この結果から言えないこと" class="level3">
+<h3 class="anchored" data-anchor-id="この結果から言えないこと">この結果から言えないこと</h3>
+<p>矢印の向きは分析する人が置いた仮定で、分析の結果ではありません。このデータは、すべての質問に同じ時点で答えてもらった調査を想定しています。社会的サポートが高いからストレスが低いのか、ストレスが低い人ほど周りに頼れると感じやすいのかは、この結果からは区別できません。矢印の向きを逆にしたモデルも、同じように推定できてしまいます。</p>
+<p>間接効果が0でないという結果も、「社会的サポートを増やせばストレスが減り、生活満足度が上がる」ことを示すものではありません。今回のモデルの仮定のもとで、3つの因子の相関を直接の経路とストレスを通じた経路に分けた結果です。</p>
+<p>このページでは、モデルがデータにどの程度当てはまるかを確かめていません。当てはまりの悪いモデルの係数を解釈しても意味がないので、実際の分析では適合度指標を必ず確認します。適合度指標とモデルどうしの比較は確認的因子分析のページで扱います。</p>
+<p>本文の分析はここまでです。続いて、「<a href="#sec-exercises">第<span class="quarto-xref">8</span>節（練習問題）</a>」に取り組んでください。</p>
+</section>
+</section>
+<section id="sec-exercises" class="level2" data-number="8">
+<h2 data-number="8" class="anchored" data-anchor-id="sec-exercises"><span class="header-section-number">8</span> 練習問題</h2>
+<section id="問1パス図からモデルを書いて推定する" class="level3">
+<h3 class="anchored" data-anchor-id="問1パス図からモデルを書いて推定する">問1：パス図からモデルを書いて推定する</h3>
+<p><a href="#fig-sem-exercise" class="quarto-xref">図&nbsp;3</a>は、本文のモデルからストレスを除いたモデルのパス図です。</p>
+<div class="cell">
+<div class="cell-output-display">
+<div id="fig-sem-exercise" class="quarto-float quarto-figure quarto-figure-center anchored" alt="パス図。左の楕円が社会的サポート、右の楕円が生活満足度で、社会的サポートから生活満足度へ矢印が伸びます。下の四角形の年齢からは、社会的サポートと生活満足度へ矢印が伸びます。それぞれの楕円からは、その尺度の5つの質問を表す四角形へ細い矢印が伸びます。ストレスはありません。">
+<figure class="quarto-float quarto-float-fig figure">
+<div aria-describedby="fig-sem-exercise-caption-0ceaefa1-69ba-4598-a22c-09a6ac19f8ca">
+<img src="sem-basics_files/figure-html/fig-sem-exercise-1.png" class="img-fluid figure-img" alt="パス図。左の楕円が社会的サポート、右の楕円が生活満足度で、社会的サポートから生活満足度へ矢印が伸びます。下の四角形の年齢からは、社会的サポートと生活満足度へ矢印が伸びます。それぞれの楕円からは、その尺度の5つの質問を表す四角形へ細い矢印が伸びます。ストレスはありません。" width="864">
+</div>
+<figcaption class="quarto-float-caption-bottom quarto-float-caption quarto-float-fig" id="fig-sem-exercise-caption-0ceaefa1-69ba-4598-a22c-09a6ac19f8ca">
+図&nbsp;3: 問1のモデルのパス図。
+</figcaption>
+</figure>
+</div>
+</div>
+</div>
+<p>このパス図を測定方程式と構造方程式に書き直してください。<a href="#sec-prompt">第<span class="quarto-xref">4</span>節（AIへの指示例）</a>のプロンプトのどこを書き換えればよいかを考えてから、AIにコードを依頼して推定してください。データは本文と同じ <code>sem_data</code> を使います。</p>
+<p>結果を表示し、次の2点を説明してください。</p>
+<ol type="1">
+<li>このモデルには測定方程式と構造方程式がそれぞれいくつあり、どのような式になるでしょうか。</li>
+<li>社会的サポートから生活満足度への係数は、本文の直接効果と総合効果のどちらに近いでしょうか。その理由も説明してください。</li>
+</ol>
+</section>
+<section id="問2結果を説明する" class="level3">
+<h3 class="anchored" data-anchor-id="問2結果を説明する">問2：結果を説明する</h3>
+<p>本文の結果を見た友人が、次のように言ったとします。</p>
+<blockquote class="blockquote">
+<p><code>support_1</code> の因子負荷量は1.000で標準誤差も表示されていないから、<code>support_1</code> は社会的サポートを誤差なく測れている質問だね。それに、間接効果は <code>a</code> と <code>b</code> を足した−0.735だから、社会的サポートが高い人ほどストレスを通じて生活満足度が低くなるんだね。</p>
+</blockquote>
+<p>この2つの文は、それぞれどこが本文の結果と合わないでしょうか。本文の数値を使って3〜4文で説明してください。</p>
+</section>
+<section id="exercise-check-code" class="level3">
+<h3 class="anchored" data-anchor-id="exercise-check-code">問3：動くコードが指示どおりかを確かめる</h3>
+<p><a href="#sec-prompt">第<span class="quarto-xref">4</span>節（AIへの指示例）</a>の指示を送ったところ、構造方程式と間接効果の部分が次のようになったコードが返ってきたとします。測定方程式は本文と同じです。</p>
+<div class="code-copy-outer-scaffold"><div class="sourceCode" id="cb16"><pre class="sourceCode r code-with-copy"><code class="sourceCode r"><span id="cb16-1"><a href="#cb16-1" aria-hidden="true" tabindex="-1"></a>  support <span class="sc">~</span> age</span>
+<span id="cb16-2"><a href="#cb16-2" aria-hidden="true" tabindex="-1"></a>  stress <span class="sc">~</span> a <span class="sc">*</span> support</span>
+<span id="cb16-3"><a href="#cb16-3" aria-hidden="true" tabindex="-1"></a>  life_satisfaction <span class="sc">~</span> b <span class="sc">*</span> support <span class="sc">+</span> c <span class="sc">*</span> stress <span class="sc">+</span> age</span>
+<span id="cb16-4"><a href="#cb16-4" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb16-5"><a href="#cb16-5" aria-hidden="true" tabindex="-1"></a>  indirect <span class="sc">:</span><span class="er">=</span> a <span class="sc">*</span> b</span>
+<span id="cb16-6"><a href="#cb16-6" aria-hidden="true" tabindex="-1"></a>  total <span class="sc">:</span><span class="er">=</span> c <span class="sc">+</span> a <span class="sc">*</span> b</span></code></pre></div><button title="コピー" class="code-copy-button"><i class="bi"></i></button></div>
+<p>エラーなく実行でき、<code>Regressions</code> の <code>Estimate</code> の値は本文と同じです。このコードは指示とどこが違うでしょうか。出力のどこを見れば気づけるかも答えてください。</p>
+<div class="callout callout-style-simple callout-note no-icon callout-titled">
+<div class="callout-header d-flex align-content-center collapsed" data-bs-toggle="collapse" data-bs-target=".callout-9-contents" aria-controls="callout-9" aria-expanded="false" aria-label="Toggle callout">
+<div class="callout-icon-container">
+<i class="callout-icon no-icon"></i>
+</div>
+<div class="callout-title-container flex-fill">
+<span class="screen-reader-only">ノート</span>解答と確認のポイント（自分で解いてから開く）
+</div>
+<div class="callout-btn-toggle d-inline-block border-0 py-1 ps-1 pe-0 float-end"><i class="callout-toggle"></i></div>
+</div>
+<div id="callout-9" class="callout-9-contents callout-collapse collapse">
+<div class="callout-body-container callout-body">
+<section id="問1" class="level4">
+<h4 class="anchored" data-anchor-id="問1">問1</h4>
+<p>プロンプトからは、ストレスに関わる記述を除きます。ストレスの列の説明・測定方程式・構造方程式に加えて、ラベルと間接効果の指定も取り除きます。</p>
+<div class="cell">
+<div class="code-copy-outer-scaffold"><div class="sourceCode cell-code" id="cb17"><pre class="sourceCode r code-with-copy"><code class="sourceCode r"><span id="cb17-1"><a href="#cb17-1" aria-hidden="true" tabindex="-1"></a>model_ex <span class="ot">&lt;-</span> <span class="st">'</span></span>
+<span id="cb17-2"><a href="#cb17-2" aria-hidden="true" tabindex="-1"></a><span class="st">  support =~ support_1 + support_2 + support_3 + support_4 + support_5_r</span></span>
+<span id="cb17-3"><a href="#cb17-3" aria-hidden="true" tabindex="-1"></a><span class="st">  life_satisfaction =~ life_satisfaction_1 + life_satisfaction_2 +</span></span>
+<span id="cb17-4"><a href="#cb17-4" aria-hidden="true" tabindex="-1"></a><span class="st">    life_satisfaction_3 + life_satisfaction_4 + life_satisfaction_5_r</span></span>
+<span id="cb17-5"><a href="#cb17-5" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb17-6"><a href="#cb17-6" aria-hidden="true" tabindex="-1"></a><span class="st">  support ~ age</span></span>
+<span id="cb17-7"><a href="#cb17-7" aria-hidden="true" tabindex="-1"></a><span class="st">  life_satisfaction ~ support + age</span></span>
+<span id="cb17-8"><a href="#cb17-8" aria-hidden="true" tabindex="-1"></a><span class="st">'</span></span>
+<span id="cb17-9"><a href="#cb17-9" aria-hidden="true" tabindex="-1"></a>fit_ex <span class="ot">&lt;-</span> lavaan<span class="sc">::</span><span class="fu">sem</span>(model_ex, <span class="at">data =</span> sem_data)</span>
+<span id="cb17-10"><a href="#cb17-10" aria-hidden="true" tabindex="-1"></a>lavaan<span class="sc">::</span><span class="fu">summary</span>(fit_ex, <span class="at">standardized =</span> <span class="cn">TRUE</span>)</span></code></pre></div><button title="コピー" class="code-copy-button"><i class="bi"></i></button></div>
+<div class="cell-output cell-output-stdout">
+<pre><code>lavaan 0.7-4 ended normally after 33 iterations
+
+  Estimator                                         ML
+  Optimization method                           NLMINB
+  Number of model parameters                        23
+
+  Number of observations                          1000
+
+Model Test User Model:
+                                                      
+  Test statistic                                52.252
+  Degrees of freedom                                42
+  P-value (Chi-square)                           0.133
+                                                      
+  Browne's residual (NT model-based) test             
+  Test statistic                                51.941
+  Degrees of freedom                                42
+  P-value (Chi-square)                           0.140
+
+Parameter Estimates:
+
+  Standard errors                             Standard
+  Information                                 Expected
+  Information saturated (h1) model          Structured
+
+Latent Variables:
+                       Estimate  Std.Err  z-value  P(&gt;|z|)   Std.lv  Std.all
+  support =~                                                                
+    support_1             1.000                               0.843    0.735
+    support_2             0.982    0.047   20.948    0.000    0.828    0.716
+    support_3             0.967    0.048   20.173    0.000    0.816    0.688
+    support_4             1.115    0.048   23.373    0.000    0.941    0.811
+    support_5_r           0.851    0.047   18.057    0.000    0.717    0.615
+  life_satisfaction =~                                                      
+    life_stsfctn_1        1.000                               0.938    0.787
+    life_stsfctn_2        0.953    0.039   24.419    0.000    0.894    0.753
+    life_stsfctn_3        0.889    0.041   21.882    0.000    0.833    0.684
+    life_stsfctn_4        1.099    0.040   27.661    0.000    1.030    0.845
+    lf_stsfctn_5_r        0.811    0.039   20.652    0.000    0.760    0.650
+
+Regressions:
+                      Estimate  Std.Err  z-value  P(&gt;|z|)   Std.lv  Std.all
+  support ~                                                                
+    age                  0.017    0.002   10.349    0.000    0.020    0.353
+  life_satisfaction ~                                                      
+    support              0.477    0.041   11.538    0.000    0.429    0.429
+    age                  0.016    0.002    9.605    0.000    0.017    0.304
+
+Variances:
+                   Estimate  Std.Err  z-value  P(&gt;|z|)   Std.lv  Std.all
+   .support_1         0.607    0.034   17.870    0.000    0.607    0.460
+   .support_2         0.654    0.036   18.354    0.000    0.654    0.488
+   .support_3         0.739    0.039   18.940    0.000    0.739    0.526
+   .support_4         0.461    0.031   15.012    0.000    0.461    0.342
+   .support_5_r       0.845    0.042   20.067    0.000    0.845    0.622
+   .life_stsfctn_1    0.540    0.031   17.353    0.000    0.540    0.381
+   .life_stsfctn_2    0.611    0.033   18.369    0.000    0.611    0.433
+   .life_stsfctn_3    0.789    0.040   19.701    0.000    0.789    0.532
+   .life_stsfctn_4    0.427    0.029   14.740    0.000    0.427    0.287
+   .lf_stsfctn_5_r    0.789    0.039   20.155    0.000    0.789    0.577
+   .support           0.623    0.050   12.543    0.000    0.876    0.876
+   .life_satisfctn    0.555    0.042   13.336    0.000    0.632    0.632</code></pre>
+</div>
+</div>
+<p>1つ目の説明の例：測定方程式は、社会的サポートを5つの質問で測る式と生活満足度を5つの質問で測る式の2つです。構造方程式も2つです。社会的サポートを年齢で説明する式（<code>support ~ age</code>）と生活満足度を社会的サポートと年齢で説明する式（<code>life_satisfaction ~ support + age</code>）です。</p>
+<p>2つ目の説明の例：社会的サポートから生活満足度への係数は約0.477（標準化推定値は約0.429）です。本文の直接効果0.344（0.310）ではなく、総合効果0.475（0.428）とほぼ同じ値です。このモデルにはストレスがないので、ストレスを通じた経路の分も社会的サポートの係数に含まれます。本文のモデルは、この係数を直接効果と間接効果に分けたものと言えます。</p>
+<p>モデルが違うので、2つの値は完全には一致しません。</p>
+</section>
+<section id="問2" class="level4">
+<h4 class="anchored" data-anchor-id="問2">問2</h4>
+<p>1つ目の文は、固定した値を推定値と取り違えています。<code>support_1</code> の1.000は、潜在変数の単位を決めるために固定した値です。固定した値には標準誤差がありません。<code>support_1</code> の標準化後の因子負荷量（<code>Std.all</code>）は約0.737で、<code>Variances</code> の <code>.support_1</code> の <code>Std.all</code> は約0.457です。回答の分散の約46%は因子で説明できない誤差です。</p>
+<p>2つ目の文は間接効果を和で求めています。間接効果は2つの係数の積で、<span class="math inline">\((-0.431) \times (-0.304) \approx 0.131\)</span> と正の値になります。</p>
+<p>説明の例：<code>support_1</code> の因子負荷量の1.000は、潜在変数の単位を決めるために固定した値で、誤差がないことを表すものではありません。標準化後の因子負荷量は約0.74で、回答の分散の約46%は因子で説明できない誤差です。間接効果は <code>a</code> と <code>b</code> の積で、約0.131と正の値になります。社会的サポートが高い人はストレスが低く、ストレスが低い人は生活満足度が高いので、ストレスを通じた経路でも生活満足度は高くなります。</p>
+</section>
+<section id="問3" class="level4">
+<h4 class="anchored" data-anchor-id="問3">問3</h4>
+<p>指示と違うのは、ラベル <code>b</code> と <code>c</code> の位置です。指示では、ストレスから生活満足度への係数が <code>b</code>、社会的サポートから生活満足度への係数が <code>c</code> です。このコードでは <code>b</code> が社会的サポート、<code>c</code> がストレスの係数に付いています。</p>
+<div class="cell">
+<div class="code-copy-outer-scaffold"><div class="sourceCode cell-code" id="cb19"><pre class="sourceCode r code-with-copy"><code class="sourceCode r"><span id="cb19-1"><a href="#cb19-1" aria-hidden="true" tabindex="-1"></a>model_check <span class="ot">&lt;-</span> <span class="st">'</span></span>
+<span id="cb19-2"><a href="#cb19-2" aria-hidden="true" tabindex="-1"></a><span class="st">  support =~ support_1 + support_2 + support_3 + support_4 + support_5_r</span></span>
+<span id="cb19-3"><a href="#cb19-3" aria-hidden="true" tabindex="-1"></a><span class="st">  stress =~ stress_1 + stress_2 + stress_3 + stress_4 + stress_5_r</span></span>
+<span id="cb19-4"><a href="#cb19-4" aria-hidden="true" tabindex="-1"></a><span class="st">  life_satisfaction =~ life_satisfaction_1 + life_satisfaction_2 +</span></span>
+<span id="cb19-5"><a href="#cb19-5" aria-hidden="true" tabindex="-1"></a><span class="st">    life_satisfaction_3 + life_satisfaction_4 + life_satisfaction_5_r</span></span>
+<span id="cb19-6"><a href="#cb19-6" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb19-7"><a href="#cb19-7" aria-hidden="true" tabindex="-1"></a><span class="st">  support ~ age</span></span>
+<span id="cb19-8"><a href="#cb19-8" aria-hidden="true" tabindex="-1"></a><span class="st">  stress ~ a * support</span></span>
+<span id="cb19-9"><a href="#cb19-9" aria-hidden="true" tabindex="-1"></a><span class="st">  life_satisfaction ~ b * support + c * stress + age</span></span>
+<span id="cb19-10"><a href="#cb19-10" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb19-11"><a href="#cb19-11" aria-hidden="true" tabindex="-1"></a><span class="st">  indirect := a * b</span></span>
+<span id="cb19-12"><a href="#cb19-12" aria-hidden="true" tabindex="-1"></a><span class="st">  total := c + a * b</span></span>
+<span id="cb19-13"><a href="#cb19-13" aria-hidden="true" tabindex="-1"></a><span class="st">'</span></span>
+<span id="cb19-14"><a href="#cb19-14" aria-hidden="true" tabindex="-1"></a>fit_check <span class="ot">&lt;-</span> lavaan<span class="sc">::</span><span class="fu">sem</span>(model_check, <span class="at">data =</span> sem_data)</span>
+<span id="cb19-15"><a href="#cb19-15" aria-hidden="true" tabindex="-1"></a>check_estimates <span class="ot">&lt;-</span> lavaan<span class="sc">::</span><span class="fu">parameterEstimates</span>(fit_check)</span>
+<span id="cb19-16"><a href="#cb19-16" aria-hidden="true" tabindex="-1"></a>check_estimates[check_estimates<span class="sc">$</span>op <span class="sc">%in%</span> <span class="fu">c</span>(<span class="st">"~"</span>, <span class="st">":="</span>),</span>
+<span id="cb19-17"><a href="#cb19-17" aria-hidden="true" tabindex="-1"></a>                <span class="fu">c</span>(<span class="st">"lhs"</span>, <span class="st">"op"</span>, <span class="st">"rhs"</span>, <span class="st">"label"</span>, <span class="st">"est"</span>)]</span></code></pre></div><button title="コピー" class="code-copy-button"><i class="bi"></i></button></div>
+<div class="cell-output cell-output-stdout">
+<pre><code>                 lhs op     rhs    label    est
+16           support  ~     age           0.017
+17            stress  ~ support        a -0.431
+18 life_satisfaction  ~ support        b  0.344
+19 life_satisfaction  ~  stress        c -0.304
+20 life_satisfaction  ~     age           0.017
+40          indirect :=     a*b indirect -0.148
+41             total :=   c+a*b    total -0.453</code></pre>
+</div>
+</div>
+<p><code>lavaan::parameterEstimates()</code> は推定値を表として取り出す関数です。ここでは構造方程式（<code>~</code>）と定義した値（<code>:=</code>）の行だけを表示しています。</p>
+<p>気づける箇所は2つあります。1つ目は <code>Regressions</code> の括弧のラベルです。<code>lavaan::summary()</code> の出力でも、<code>life_satisfaction ~</code> の下で <code>support</code> に <code>(b)</code>、<code>stress</code> に <code>(c)</code> と表示されます。2つ目は <code>Defined Parameters</code> の値です。<code>indirect</code> は約−0.148と負になり、<code>total</code> は約−0.453になります。本文の0.131と0.475とは符号も違います。</p>
+<p>引いた矢印は本文と同じなので、<code>Regressions</code> の <code>Estimate</code> や <code>Model Test User Model</code> の値は本文と一致します。違うのは <code>:=</code> で計算した値だけです。このコードの <code>indirect</code> は、<code>a</code>（社会的サポートからストレスへの係数）と直接効果の積で、どの経路の効果でもありません。</p>
+<p>ラベルを使った計算では、ラベルがどの係数に付いているかを出力で確かめてください。</p>
+</section>
+</div>
+</div>
+</div>
+</section>
+</section>
+<section id="sec-advanced" class="level2" data-number="9">
+<h2 data-number="9" class="anchored" data-anchor-id="sec-advanced"><span class="header-section-number">9</span> 発展（任意）</h2>
+<p>この節では、推定した結果からRでパス図を描きます。本文の<a href="#fig-sem-result" class="quarto-xref">図&nbsp;2</a>は、この教材のために位置を1つずつ指定して描いたものです。<code>semPlot</code> というパッケージを使うと、<code>lavaan</code> の結果からパス図を自動で描けます。</p>
+<p><code>semPlot</code> は多くのパッケージを合わせてインストールするので、導入に時間がかかります。環境によってはインストールできないこともあります。この節は任意なので、インストールできなかった場合は読むだけでかまいません。</p>
+<div class="cell">
+<div class="code-copy-outer-scaffold"><div class="sourceCode cell-code" id="cb21"><pre class="sourceCode r code-with-copy"><code class="sourceCode r"><span id="cb21-1"><a href="#cb21-1" aria-hidden="true" tabindex="-1"></a><span class="fu">install.packages</span>(<span class="st">"semPlot"</span>)</span></code></pre></div><button title="コピー" class="code-copy-button"><i class="bi"></i></button></div>
+</div>
+<p>パス図は <code>semPlot::semPaths()</code> で描きます。1つ目に <code>lavaan::sem()</code> の結果を指定します。</p>
+<div class="cell">
+<div class="code-copy-outer-scaffold"><div class="sourceCode cell-code" id="cb22"><pre class="sourceCode r code-with-copy"><code class="sourceCode r"><span id="cb22-1"><a href="#cb22-1" aria-hidden="true" tabindex="-1"></a>semPlot<span class="sc">::</span><span class="fu">semPaths</span>(fit, <span class="at">what =</span> <span class="st">"path"</span>, <span class="at">whatLabels =</span> <span class="st">"std"</span>,</span>
+<span id="cb22-2"><a href="#cb22-2" aria-hidden="true" tabindex="-1"></a>                  <span class="at">residuals =</span> <span class="cn">FALSE</span>, <span class="at">rotation =</span> <span class="dv">2</span>, <span class="at">nCharNodes =</span> <span class="dv">0</span>,</span>
+<span id="cb22-3"><a href="#cb22-3" aria-hidden="true" tabindex="-1"></a>                  <span class="at">sizeMan =</span> <span class="dv">13</span>, <span class="at">sizeMan2 =</span> <span class="dv">3</span>, <span class="at">sizeLat =</span> <span class="dv">12</span>, <span class="at">sizeLat2 =</span> <span class="dv">6</span>,</span>
+<span id="cb22-4"><a href="#cb22-4" aria-hidden="true" tabindex="-1"></a>                  <span class="at">edge.color =</span> <span class="st">"black"</span>, <span class="at">edge.label.cex =</span> <span class="fl">0.8</span>)</span></code></pre></div><button title="コピー" class="code-copy-button"><i class="bi"></i></button></div>
+<div class="cell-output-display">
+<div id="fig-sem-semplot" class="quarto-float quarto-figure quarto-figure-center anchored" alt="自動で配置されたパス図。左に社会的サポートの楕円と5つの質問の四角形、右上に生活満足度の楕円と5つの質問、右下にストレスの楕円と5つの質問があり、右の中央に年齢の四角形があります。矢印には標準化推定値が書かれています。年齢から社会的サポートへの矢印とストレスから生活満足度への矢印が交差し、交差した位置で数値が重なっています。">
+<figure class="quarto-float quarto-float-fig figure">
+<div aria-describedby="fig-sem-semplot-caption-0ceaefa1-69ba-4598-a22c-09a6ac19f8ca">
+<img src="sem-basics_files/figure-html/fig-sem-semplot-1.png" class="img-fluid figure-img" alt="自動で配置されたパス図。左に社会的サポートの楕円と5つの質問の四角形、右上に生活満足度の楕円と5つの質問、右下にストレスの楕円と5つの質問があり、右の中央に年齢の四角形があります。矢印には標準化推定値が書かれています。年齢から社会的サポートへの矢印とストレスから生活満足度への矢印が交差し、交差した位置で数値が重なっています。" width="768">
+</div>
+<figcaption class="quarto-float-caption-bottom quarto-float-caption quarto-float-fig" id="fig-sem-semplot-caption-0ceaefa1-69ba-4598-a22c-09a6ac19f8ca">
+図&nbsp;4: <code>semPlot::semPaths()</code> で描いたパス図。矢印の数値は標準化推定値です。
+</figcaption>
+</figure>
+</div>
+</div>
+</div>
+<p>主な指定の意味は次のとおりです。</p>
+<table class="caption-top table">
+<thead>
+<tr class="header">
+<th>指定</th>
+<th>意味</th>
+</tr>
+</thead>
+<tbody>
+<tr class="odd">
+<td><code>what = "path"</code></td>
+<td>矢印をすべて同じ太さで描く</td>
+</tr>
+<tr class="even">
+<td><code>whatLabels = "std"</code></td>
+<td>矢印に標準化推定値を添える</td>
+</tr>
+<tr class="odd">
+<td><code>residuals = FALSE</code></td>
+<td>誤差を描かない</td>
+</tr>
+<tr class="even">
+<td><code>rotation = 2</code></td>
+<td>図の向き。1〜4で変えられる</td>
+</tr>
+<tr class="odd">
+<td><code>nCharNodes = 0</code></td>
+<td>変数名を省略せずに表示する</td>
+</tr>
+<tr class="even">
+<td><code>sizeMan</code>・<code>sizeMan2</code></td>
+<td>四角形の幅と高さ</td>
+</tr>
+<tr class="odd">
+<td><code>sizeLat</code>・<code>sizeLat2</code></td>
+<td>楕円の幅と高さ</td>
+</tr>
+</tbody>
+</table>
+<p>点線の矢印は、因子負荷量を1に固定した質問を表します。</p>
+<p><code>semPlot::semPaths()</code> は図形の位置を自動で決めるので、矢印や数値が重なることがあります。<a href="#fig-sem-semplot" class="quarto-xref">図&nbsp;4</a>でも、矢印が交差した位置で数値が重なっています。<code>rotation</code> や図形の大きさを変えて、読みやすい配置を探してみましょう。論文に載せる図は、自動で描いた図をもとに作図ソフトで描き直すこともよくあります。</p>
+
+
+<div class="last-modified">
+<p>最終更新: 2026-12-08</p>
+</div>
+</section>
+
+</main> <!-- /main -->
+<script id="quarto-html-after-body" type="application/javascript">
+  window.document.addEventListener("DOMContentLoaded", function (event) {
+    const icon = "";
+    const anchorJS = new window.AnchorJS();
+    anchorJS.options = {
+      placement: 'right',
+      icon: icon
+    };
+    anchorJS.add('.anchored');
+    const isCodeAnnotation = (el) => {
+      for (const clz of el.classList) {
+        if (clz.startsWith('code-annotation-')) {                     
+          return true;
+        }
+      }
+      return false;
+    }
+    const onCopySuccess = function(e) {
+      // button target
+      const button = e.trigger;
+      // don't keep focus
+      button.blur();
+      // flash "checked"
+      button.classList.add('code-copy-button-checked');
+      var currentTitle = button.getAttribute("title");
+      button.setAttribute("title", "コピーしました");
+      let tooltip;
+      if (window.bootstrap) {
+        button.setAttribute("data-bs-toggle", "tooltip");
+        button.setAttribute("data-bs-placement", "left");
+        button.setAttribute("data-bs-title", "コピーしました");
+        tooltip = new bootstrap.Tooltip(button, 
+          { trigger: "manual", 
+            customClass: "code-copy-button-tooltip",
+            offset: [0, -8]});
+        tooltip.show();    
+      }
+      setTimeout(function() {
+        if (tooltip) {
+          tooltip.hide();
+          button.removeAttribute("data-bs-title");
+          button.removeAttribute("data-bs-toggle");
+          button.removeAttribute("data-bs-placement");
+        }
+        button.setAttribute("title", currentTitle);
+        button.classList.remove('code-copy-button-checked');
+      }, 1000);
+      // clear code selection
+      e.clearSelection();
+    }
+    const getTextToCopy = function(trigger) {
+      const outerScaffold = trigger.parentElement.cloneNode(true);
+      const codeEl = outerScaffold.querySelector('code');
+      for (const childEl of codeEl.children) {
+        if (isCodeAnnotation(childEl)) {
+          childEl.remove();
+        }
+      }
+      return codeEl.innerText;
+    }
+    const clipboard = new window.ClipboardJS('.code-copy-button:not([data-in-quarto-modal])', {
+      text: getTextToCopy
+    });
+    clipboard.on('success', onCopySuccess);
+    if (window.document.getElementById('quarto-embedded-source-code-modal')) {
+      const clipboardModal = new window.ClipboardJS('.code-copy-button[data-in-quarto-modal]', {
+        text: getTextToCopy,
+        container: window.document.getElementById('quarto-embedded-source-code-modal')
+      });
+      clipboardModal.on('success', onCopySuccess);
+    }
+      var localhostRegex = new RegExp(/^(?:http|https):\/\/localhost\:?[0-9]*\//);
+      var mailtoRegex = new RegExp(/^mailto:/);
+        var filterRegex = new RegExp("https:\/\/tomoecon\.github\.io\/psych-data-analysis\/");
+      var isInternal = (href) => {
+          return filterRegex.test(href) || localhostRegex.test(href) || mailtoRegex.test(href);
+      }
+      // Inspect non-navigation links and adorn them if external
+      window.quartoDecorateExternalLinks = function (root) {
+     var links = (root || window.document).querySelectorAll('a[href]:not(.nav-link):not(.navbar-brand):not(.toc-action):not(.sidebar-link):not(.sidebar-item-toggle):not(.pagination-link):not(.no-external):not([aria-hidden]):not(.dropdown-item):not(.quarto-navigation-tool):not(.about-link)');
+      for (var i=0; i<links.length; i++) {
+        const link = links[i];
+        if (!isInternal(link.href)) {
+          // undo the damage that might have been done by quarto-nav.js in the case of
+          // links that we want to consider external
+          if (link.dataset.originalHref !== undefined) {
+            link.href = link.dataset.originalHref;
+          }
+          if (!link.classList.contains('no-external-icon')) {
+          }
+        }
+      }
+      };
+      window.quartoDecorateExternalLinks(window.document);
+    // Esc closes the popup (WCAG 1.4.13) and focus leaving both trigger and
+    // popup closes it (WCAG 2.4.11); tippy handles neither for interactive popups.
+    const hideOnEscAndFocusOut = {
+      name: 'hideOnEscAndFocusOut',
+      defaultValue: true,
+      fn(instance) {
+        const dismiss = () => {
+          // A show scheduled by the trigger delay would otherwise reopen it
+          instance.clearDelayTimeouts();
+          instance.hide();
+        };
+        const onKeyDown = (event) => {
+          if (event.key !== 'Escape') {
+            return;
+          }
+          // Keep Esc from also reaching page handlers (e.g. reveal.js overview),
+          // except an open reveal.js slide menu, which Esc should close too.
+          // The menu handles keys only when its keyboard option is on.
+          const menuHandlesEsc = window.Reveal?.getPlugin?.('menu')?.isOpen() &&
+            window.Reveal.getConfig().menu?.keyboard !== false;
+          if (!menuHandlesEsc) {
+            event.stopPropagation();
+          }
+          if (instance.popper.contains(window.document.activeElement)) {
+            // Disabled while refocusing so the focus trigger does not reopen it
+            instance.disable();
+            instance.reference.focus();
+            instance.enable();
+          }
+          dismiss();
+        };
+        const onFocusOut = (event) => {
+          const target = event.relatedTarget;
+          if (target && !instance.reference.contains(target) &&
+              !instance.popper.contains(target)) {
+            dismiss();
+          }
+        };
+        // On the trigger too: a click trigger (code-annotations: select) has no
+        // blur handling. Attached for the instance's lifetime so leaving the
+        // trigger also cancels a show still pending on the trigger delay.
+        instance.reference.addEventListener('focusout', onFocusOut);
+        return {
+          onShow() {
+            window.document.addEventListener('keydown', onKeyDown, true);
+            instance.popper.addEventListener('focusout', onFocusOut);
+          },
+          onHide() {
+            window.document.removeEventListener('keydown', onKeyDown, true);
+            instance.popper.removeEventListener('focusout', onFocusOut);
+          },
+          onDestroy() {
+            instance.reference.removeEventListener('focusout', onFocusOut);
+          },
+        };
+      },
+    };
+    function tippyHover(el, contentFn, onTriggerFn, onUntriggerFn) {
+      const config = {
+        allowHTML: true,
+        maxWidth: 500,
+        delay: 100,
+        arrow: false,
+        appendTo: function(el) {
+            return el.parentElement;
+        },
+        interactive: true,
+        interactiveBorder: 10,
+        theme: 'quarto',
+        placement: 'bottom-start',
+        plugins: [hideOnEscAndFocusOut],
+      };
+      if (contentFn) {
+        config.content = contentFn;
+      }
+      if (onTriggerFn) {
+        config.onTrigger = onTriggerFn;
+      }
+      if (onUntriggerFn) {
+        config.onUntrigger = onUntriggerFn;
+      }
+      window.tippy(el, config); 
+    }
+    const noterefs = window.document.querySelectorAll('a[role="doc-noteref"]');
+    for (var i=0; i<noterefs.length; i++) {
+      const ref = noterefs[i];
+      tippyHover(ref, function() {
+        // use id or data attribute instead here
+        let href = ref.getAttribute('data-footnote-href') || ref.getAttribute('href');
+        try { href = new URL(href).hash; } catch {}
+        const id = href.replace(/^#\/?/, "");
+        const note = window.document.getElementById(id);
+        if (note) {
+          return note.innerHTML;
+        } else {
+          return "";
+        }
+      });
+    }
+    const xrefs = window.document.querySelectorAll('a.quarto-xref');
+    const processXRef = (id, note) => {
+      // Strip column container classes
+      const stripColumnClz = (el) => {
+        el.classList.remove("page-full", "page-columns");
+        if (el.children) {
+          for (const child of el.children) {
+            stripColumnClz(child);
+          }
+        }
+      }
+      stripColumnClz(note)
+      if (id === null || id.startsWith('sec-')) {
+        // Special case sections, only their first couple elements
+        const container = document.createElement("div");
+        if (note.children && note.children.length > 2) {
+          container.appendChild(note.children[0].cloneNode(true));
+          for (let i = 1; i < note.children.length; i++) {
+            const child = note.children[i];
+            if (child.tagName === "P" && child.innerText === "") {
+              continue;
+            } else {
+              container.appendChild(child.cloneNode(true));
+              break;
+            }
+          }
+          if (window.Quarto?.typesetMath) {
+            window.Quarto.typesetMath(container);
+          }
+          return container.innerHTML
+        } else {
+          if (window.Quarto?.typesetMath) {
+            window.Quarto.typesetMath(note);
+          }
+          return note.innerHTML;
+        }
+      } else {
+        // Remove any anchor links if they are present
+        const anchorLink = note.querySelector('a.anchorjs-link');
+        if (anchorLink) {
+          anchorLink.remove();
+        }
+        if (window.Quarto?.typesetMath) {
+          window.Quarto.typesetMath(note);
+        }
+        if (note.classList.contains("callout")) {
+          return note.outerHTML;
+        } else {
+          return note.innerHTML;
+        }
+      }
+    }
+    for (var i=0; i<xrefs.length; i++) {
+      const xref = xrefs[i];
+      tippyHover(xref, undefined, function(instance) {
+        instance.disable();
+        let url = xref.getAttribute('href');
+        let hash = undefined; 
+        if (url.startsWith('#')) {
+          hash = url;
+        } else {
+          try { hash = new URL(url).hash; } catch {}
+        }
+        if (hash) {
+          const id = hash.replace(/^#\/?/, "");
+          const note = window.document.getElementById(id);
+          if (note !== null) {
+            try {
+              const html = processXRef(id, note.cloneNode(true));
+              instance.setContent(html);
+            } finally {
+              instance.enable();
+              instance.show();
+            }
+          } else {
+            // See if we can fetch this
+            fetch(url.split('#')[0])
+            .then(res => res.text())
+            .then(html => {
+              const parser = new DOMParser();
+              const htmlDoc = parser.parseFromString(html, "text/html");
+              const note = htmlDoc.getElementById(id);
+              if (note !== null) {
+                const html = processXRef(id, note);
+                instance.setContent(html);
+              } 
+            }).finally(() => {
+              instance.enable();
+              instance.show();
+            });
+          }
+        } else {
+          // See if we can fetch a full url (with no hash to target)
+          // This is a special case and we should probably do some content thinning / targeting
+          fetch(url)
+          .then(res => res.text())
+          .then(html => {
+            const parser = new DOMParser();
+            const htmlDoc = parser.parseFromString(html, "text/html");
+            const note = htmlDoc.querySelector('main.content');
+            if (note !== null) {
+              // This should only happen for chapter cross references
+              // (since there is no id in the URL)
+              // remove the first header
+              if (note.children.length > 0 && note.children[0].tagName === "HEADER") {
+                note.children[0].remove();
+              }
+              const html = processXRef(null, note);
+              instance.setContent(html);
+            } 
+          }).finally(() => {
+            instance.enable();
+            instance.show();
+          });
+        }
+      }, function(instance) {
+      });
+    }
+        let selectedAnnoteEl;
+        const selectorForAnnotation = ( cell, annotation) => {
+          let cellAttr = 'data-code-cell="' + cell + '"';
+          let lineAttr = 'data-code-annotation="' +  annotation + '"';
+          const selector = 'span[' + cellAttr + '][' + lineAttr + ']';
+          return selector;
+        }
+        const selectCodeLines = (annoteEl) => {
+          const doc = window.document;
+          const targetCell = annoteEl.getAttribute("data-target-cell");
+          const targetAnnotation = annoteEl.getAttribute("data-target-annotation");
+          const annoteSpan = window.document.querySelector(selectorForAnnotation(targetCell, targetAnnotation));
+          const lines = annoteSpan.getAttribute("data-code-lines").split(",");
+          const lineIds = lines.map((line) => {
+            return targetCell + "-" + line;
+          })
+          // Each band is positioned against its own containing block, which is
+          // not the offsetParent of the lines, so place it from client rects.
+          const placeBand = (band, firstEl, lastEl, codeBlock) => {
+            const container = band.offsetParent;
+            if (container === null) {
+              return;
+            }
+            const containerRect = container.getBoundingClientRect();
+            // Reveal.js scales slides with a transform, so convert client
+            // pixels back to the CSS pixels of the container.
+            const scale = containerRect.height / container.offsetHeight || 1;
+            const firstRect = firstEl.getBoundingClientRect();
+            const lastRect = lastEl.getBoundingClientRect();
+            const top = (firstRect.top - containerRect.top) / scale - container.clientTop + container.scrollTop;
+            const height = (lastRect.bottom - firstRect.top) / scale;
+            band.style.top = top - 2 + "px";
+            band.style.height = height + 4 + "px";
+            if (codeBlock) {
+              // Without the copy button wrapper, the containing block is wider
+              // than the code block, so span the code block explicitly.
+              const blockRect = codeBlock.getBoundingClientRect();
+              band.style.left = (blockRect.left - containerRect.left) / scale - container.clientLeft + container.scrollLeft + "px";
+              band.style.width = blockRect.width / scale + "px";
+            }
+          };
+          if (lineIds.length > 0) {
+            const el = window.document.getElementById(lineIds[0]);
+            const lastEl = window.document.getElementById(lineIds[lineIds.length - 1]);
+            const parent = el.parentElement.parentElement;
+            // cook up a div (if necessary) and position it
+            let div = window.document.getElementById("code-annotation-line-highlight");
+            if (div === null) {
+              div = window.document.createElement("div");
+              div.setAttribute("id", "code-annotation-line-highlight");
+              div.style.position = 'absolute';
+              parent.appendChild(div);
+            }
+            placeBand(div, el, lastEl, parent.closest("div.sourceCode") || parent);
+            let gutterDiv = window.document.getElementById("code-annotation-line-highlight-gutter");
+            if (gutterDiv === null) {
+              gutterDiv = window.document.createElement("div");
+              gutterDiv.setAttribute("id", "code-annotation-line-highlight-gutter");
+              gutterDiv.style.position = 'absolute';
+              const codeCell = window.document.getElementById(targetCell);
+              const gutter = codeCell.querySelector('.code-annotation-gutter');
+              gutter.appendChild(gutterDiv);
+            }
+            placeBand(gutterDiv, el, lastEl);
+            selectedAnnoteEl = annoteEl;
+          }
+        };
+        const unselectCodeLines = () => {
+          const elementsIds = ["code-annotation-line-highlight", "code-annotation-line-highlight-gutter"];
+          elementsIds.forEach((elId) => {
+            const div = window.document.getElementById(elId);
+            if (div) {
+              div.remove();
+            }
+          });
+          selectedAnnoteEl = undefined;
+        };
+          // Handle positioning of the toggle
+      window.addEventListener(
+        "resize",
+        throttle(() => {
+          elRect = undefined;
+          if (selectedAnnoteEl) {
+            selectCodeLines(selectedAnnoteEl);
+          }
+        }, 10)
+      );
+      function throttle(fn, ms) {
+      let throttle = false;
+      let timer;
+        return (...args) => {
+          if(!throttle) { // first call gets through
+              fn.apply(this, args);
+              throttle = true;
+          } else { // all the others get throttled
+              if(timer) clearTimeout(timer); // cancel #2
+              timer = setTimeout(() => {
+                fn.apply(this, args);
+                timer = throttle = false;
+              }, ms);
+          }
+        };
+      }
+        // Attach click handler to the DT
+        const annoteDls = window.document.querySelectorAll('dt[data-target-cell]');
+        for (const annoteDlNode of annoteDls) {
+          annoteDlNode.addEventListener('click', (event) => {
+            const clickedEl = event.target;
+            if (clickedEl !== selectedAnnoteEl) {
+              unselectCodeLines();
+              const activeEl = window.document.querySelector('dt[data-target-cell].code-annotation-active');
+              if (activeEl) {
+                activeEl.classList.remove('code-annotation-active');
+              }
+              selectCodeLines(clickedEl);
+              clickedEl.classList.add('code-annotation-active');
+            } else {
+              // Unselect the line
+              unselectCodeLines();
+              clickedEl.classList.remove('code-annotation-active');
+            }
+          });
+        }
+    const findCites = (el) => {
+      const parentEl = el.parentElement;
+      if (parentEl) {
+        const cites = parentEl.dataset.cites;
+        if (cites) {
+          return {
+            el,
+            cites: cites.split(' ')
+          };
+        } else {
+          return findCites(el.parentElement)
+        }
+      } else {
+        return undefined;
+      }
+    };
+    var bibliorefs = window.document.querySelectorAll('a[role="doc-biblioref"]');
+    for (var i=0; i<bibliorefs.length; i++) {
+      const ref = bibliorefs[i];
+      const citeInfo = findCites(ref);
+      if (citeInfo) {
+        tippyHover(citeInfo.el, function() {
+          var popup = window.document.createElement('div');
+          citeInfo.cites.forEach(function(cite) {
+            var citeDiv = window.document.createElement('div');
+            citeDiv.classList.add('hanging-indent');
+            citeDiv.classList.add('csl-entry');
+            var biblioDiv = window.document.getElementById('ref-' + cite);
+            if (biblioDiv) {
+              citeDiv.innerHTML = biblioDiv.innerHTML;
+            }
+            popup.appendChild(citeDiv);
+          });
+          return popup.innerHTML;
+        });
+      }
+    }
+  });
+  </script>
+  <script type="application/javascript">
+  window.quartoScrollableRegionsLabels = {"code":"スクロール可能なコード","output":"スクロール可能な出力"};
+  </script>
+</div> <!-- /content -->
+<footer class="footer">
+  <div class="nav-footer">
+    <div class="nav-footer-left">
+      &nbsp;
+    </div>   
+    <div class="nav-footer-center">
+<p>森 知晴（立命館大学総合心理学部）・<a href="https://tomoecon.github.io/personal_website/">個人サイト</a><br> 本文と図は<a href="https://github.com/tomoecon/psych-data-analysis/blob/main/LICENSE">CC BY-NC-ND 4.0</a>、コードは<a href="https://github.com/tomoecon/psych-data-analysis/blob/main/LICENSE-CODE">MIT</a>、模擬データはCC0</p>
+</div>
+    <div class="nav-footer-right">
+      &nbsp;
+    </div>
+  </div>
+</footer>
+
+
+
+
+</body></html>
