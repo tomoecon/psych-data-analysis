@@ -1,9 +1,749 @@
 ---
 title: "SEMの基礎"
-description: "構造方程式モデリングの考え方とパス図。lavaanによるモデルの記述"
+description: "構造方程式モデリング（SEM）で、因子どうしの影響の関係を1つのモデルとして推定します。パス図を測定方程式と構造方程式に書き直し、lavaanで推定して直接効果と間接効果を読み取ります。"
+date: 2026-12-08
+format: html
 draft: true
+# 日本語の図ラベルを描画するため、手元に導入済みのraggを使います。
+knitr:
+  opts_chunk:
+    dev: ragg_png
 ---
 
-このページは準備中です。
+## 目的 {#sec-purpose}
 
-<!-- 本文は _templates/in-r-template.qmd の章構成に沿って書く -->
+頼れる人がいると感じている人ほど、生活に満足している傾向があります。この関係には、頼れる人がいるとストレスが少なくなり、ストレスが少ないと生活に満足しやすいという経路も含まれているかもしれません。
+
+[探索的因子分析](../factor-analysis/exploratory-factor-analysis.qmd)では、15の質問の背後に社会的サポート・ストレス・生活満足度の3つの因子があることを確かめ、因子どうしの相関を求めました。このページでは、因子どうしの間に「どの因子がどの因子に影響するか」という関係を仮定し、その大きさを推定します。このような分析を構造方程式モデリング（SEM）と呼びます。
+
+模擬調査データの15の質問と年齢を使います。考えた関係をパス図に描き、Rのパッケージ `lavaan` で推定できる式に書き直します。推定した結果から、社会的サポートが生活満足度に直接与える影響とストレスを通じて与える影響を読み取ります。分析のコードはAIに作ってもらい、自分のPositronで実行して確かめましょう。
+
+「[第[-@sec-interpretation]節（結果の解釈）](#sec-interpretation)」までを読んで実行し、「[第[-@sec-exercises]節（練習問題）](#sec-exercises)」に取り組んでください。推定した結果からRでパス図を描く方法は、任意の「[第[-@sec-advanced]節（発展）](#sec-advanced)」にあります。
+
+## 準備 {#sec-setup}
+
+::: {.callout-note title="先に確認する動画"}
+Moodleで指定された解説動画を確認してください。
+:::
+
+### 調べたいこととデータ
+
+ここでは[模擬調査データ](../data/mock-survey.qmd)を使います。成人1,000人が生活や仕事についてのアンケートに答えたと想定した架空のデータで、1行が1人です。本文で使うのは次の16列です。
+
+| 列名 | 内容 | 値 |
+|---|---|---|
+| `support_1`〜`support_5` | 社会的サポート（周囲の人に頼れると感じているか）についての5つの質問 | 1〜5の整数 |
+| `stress_1`〜`stress_5` | ストレス（ストレスをどの程度感じているか）についての5つの質問 | 1〜5の整数 |
+| `life_satisfaction_1`〜`life_satisfaction_5` | 生活満足度（生活に満足しているか）についての5つの質問 | 1〜5の整数 |
+| `age` | 年齢 | 20〜79の整数（歳） |
+
+15の質問は探索的因子分析で使ったものと同じです。どの質問にも1（まったくあてはまらない）から5（とてもよくあてはまる）までの5段階で答えています。各尺度の5番は逆転項目（他の質問と意味の向きが逆になっている質問）です。質問文は[探索的因子分析](../factor-analysis/exploratory-factor-analysis.qmd)の準備の表か、コードブックで確認できます。
+
+知りたいことは次の2つです。
+
+1. 社会的サポートが高い人ほど、ストレスが低く生活満足度が高いか。
+2. 社会的サポートと生活満足度の関係のうち、ストレスを通じた部分はどの程度か。
+
+年齢は、社会的サポートと生活満足度の両方に関係しうる背景の変数としてモデルに加えます。
+
+::: {.callout-note title="模擬データについて"}
+実際の調査の結果ではありません。質問文は授業用に作成したもので、社会的サポートやストレス、生活満足度を適切に測れるかどうかは検証していません。回答の作り方は「[第[-@sec-interpretation]節（結果の解釈）](#sec-interpretation)」の折りたたみで説明します。欠損値はありません。
+:::
+
+### ファイルとRの準備
+
+RとPositronの導入、フォルダの開き方やコードの実行方法は、「[RとPositronのセットアップ](../start/positron-setup.qmd)」で確認してください。Positronで授業用フォルダを開き、今回のコードを保存するRスクリプトを用意します。例えば、`sem-basics.R` という名前で保存してください。
+
+[模擬調査データのCSV](../data/mock_survey.csv){download="mock_survey.csv"}をダウンロードし、Positronで開いている授業用フォルダに保存してください。ファイル名は `mock_survey.csv` です。ほかのページで保存したCSVがこのフォルダにあれば、そのファイルを使えます。[コードブック（データの説明書）](../data/mock_survey_codebook.md){download="mock_survey_codebook.md"}にはすべての列の説明があります。
+
+`readr` はCSVの読み込み、`dplyr` は列の追加に使います。tidyverseを導入済みなら、この2つの追加のインストールは不要です。
+
+構造方程式モデリングには `lavaan` というパッケージを使います。次のコードを一度だけ実行して、インストールしてください。
+
+```{r}
+#| label: sem-install
+#| eval: false
+install.packages("lavaan")
+```
+
+### CSVの読み込みと逆転処理
+
+まず、CSVを読み込んで `survey` という名前で保存します。`nrow()` で1,000人分あることを確認してください。
+
+```{r}
+#| label: sem-read
+#| eval: false
+survey <- readr::read_csv("mock_survey.csv", show_col_types = FALSE)
+nrow(survey)
+```
+
+```{r}
+#| label: sem-render-read
+#| include: false
+# 描画には同梱CSVを使います。学生向けコードは作業フォルダから読み込みます。
+survey <- readr::read_csv("../data/mock_survey.csv", show_col_types = FALSE)
+```
+
+```{r}
+#| label: sem-render-nrow
+#| echo: false
+nrow(survey)
+```
+
+次に、3つの尺度の5番を逆転処理します。因子分析のページと同じく、6から元の回答を引きます。逆転処理後の3列を加えた表を `sem_data` という名前で保存します。
+
+```{r}
+#| label: sem-data
+sem_data <- survey |>
+  dplyr::mutate(support_5_r = 6 - support_5,
+                stress_5_r = 6 - stress_5,
+                life_satisfaction_5_r = 6 - life_satisfaction_5)
+```
+
+`lavaan` はモデルの式に書いた列だけを分析に使います。そのため、因子分析のときのように分析する列だけを取り出す必要はありません。社会的サポートの5番で、逆転処理ができたかを確かめます。
+
+```{r}
+#| label: sem-data-check
+table(sem_data$support_5, sem_data$support_5_r)
+```
+
+`table()` は2つの列の値の組み合わせごとに人数を数えます。行が元の回答、列が逆転処理後の値です。元の回答が1の人は逆転処理後に5、2の人は4になっていて、人数が入っているのは右上から左下への斜めの位置だけです。
+
+年齢の範囲も確かめます。
+
+```{r}
+#| label: sem-age-check
+range(sem_data$age)
+```
+
+年齢は20歳から79歳までです。
+
+## 分析の仕様を言葉にする {#sec-spec}
+
+### 構造方程式モデリングとは
+
+これまでのページでは、2種類の分析を別々に行ってきました。回帰分析は、ある変数が別の変数とどう関係するかを調べる分析です。因子分析は、複数の質問への回答の背後にある因子を推定する分析です。
+
+構造方程式モデリングとは、この2つを1つのモデルにまとめて推定する方法です。因子分析で推定した因子は、そのまま回帰分析の被説明変数や説明変数として使えます。被説明変数が2つ以上あるモデルや、ある変数が別の変数を通じて影響する経路を含むモデルも推定できます。
+
+構造方程式モデリングは英語のStructural Equation Modelingを略してSEMと呼ばれます。共分散構造分析という名前も同じ分析を指し、解説動画ではこの名前を使っています。
+
+### パス図
+
+構造方程式モデリングでは、変数どうしの関係をパス図という図に描いて整理します。パス図では、変数の種類と関係を次の記号で表します。
+
+| 記号 | 意味 |
+|---|---|
+| 四角形 | 観測変数（データにある変数）。質問への回答や年齢 |
+| 楕円 | 潜在変数（データにない変数）。因子分析の因子に当たる |
+| 一方向の矢印 | 矢印の元の変数が先の変数に影響するという仮定 |
+
+今回のモデルをパス図に描くと、[図 @fig-sem-model]のようになります。
+
+```{r}
+#| label: sem-render-diagram-helper
+#| include: false
+# パス図を描くための描画専用のコードです。学生は実行しません。
+# semPlotは配置を自動で決めるので、本文の図は位置を指定してggplot2で描きます。
+path_nodes <- function(with_stress = TRUE) {
+  item <- function(prefix, x, y, dx, dy, w) {
+    data.frame(name = paste0(prefix, c("_1", "_2", "_3", "_4", "_5_r")),
+               x = x + dx * (0:4), y = y + dy * (0:4), shape = "box",
+               w = w, h = 0.28)
+  }
+  latent <- data.frame(
+    name = c("support", "stress", "life_satisfaction"),
+    x = c(4.6, 7, 9.4), y = c(2.6, 5.2, 2.6),
+    shape = "ellipse", w = 1.1, h = 0.55
+  )
+  age <- data.frame(name = "age", x = 7, y = 0.6, shape = "box",
+                    w = 0.6, h = 0.3)
+  nodes <- rbind(latent, age,
+                 item("support", 1.1, 4.2, 0, -0.8, 1.2),
+                 item("stress", 4.2, 6.9, 1.4, 0, 0.62),
+                 item("life_satisfaction", 12.9, 4.2, 0, -0.8, 1.2))
+  if (!with_stress) nodes <- nodes[!grepl("^stress", nodes$name), ]
+  nodes
+}
+
+# 図形の中心から相手に向かう線が、図形の縁と交わる点を求めます。
+edge_point <- function(from, to) {
+  dx <- to$x - from$x
+  dy <- to$y - from$y
+  if (from$shape == "ellipse") {
+    t <- 1 / sqrt((dx / from$w)^2 + (dy / from$h)^2)
+  } else {
+    t <- min(from$w / abs(dx), from$h / abs(dy))
+  }
+  c(from$x + t * dx, from$y + t * dy)
+}
+
+draw_path <- function(nodes, edges, ylim = c(0.1, 7.4)) {
+  seg <- do.call(rbind, lapply(seq_len(nrow(edges)), function(i) {
+    from <- nodes[nodes$name == edges$from[i], ]
+    to <- nodes[nodes$name == edges$to[i], ]
+    if (edges$kind[i] == "measurement") {
+      # 質問の四角形では、因子に面した辺の中央に矢印を着けます。
+      q <- if (to$y > from$y + 1.65) {
+        c(to$x, to$y - to$h)
+      } else if (to$x < from$x) {
+        c(to$x + to$w, to$y)
+      } else {
+        c(to$x - to$w, to$y)
+      }
+      p <- edge_point(from, data.frame(x = q[1], y = q[2]))
+    } else {
+      p <- edge_point(from, to)
+      q <- edge_point(to, from)
+    }
+    data.frame(x = p[1], y = p[2], xend = q[1], yend = q[2],
+               label = edges$label[i], kind = edges$kind[i])
+  }))
+  angle <- seq(0, 2 * pi, length.out = 61)
+  ellipse <- do.call(rbind, lapply(which(nodes$shape == "ellipse"), function(i) {
+    data.frame(name = nodes$name[i],
+               x = nodes$x[i] + nodes$w[i] * cos(angle),
+               y = nodes$y[i] + nodes$h[i] * sin(angle))
+  }))
+  box <- nodes[nodes$shape == "box", ]
+  latent_label <- c(support = "社会的\nサポート", stress = "ストレス",
+                    life_satisfaction = "生活満足度", age = "年齢")
+  nodes$label <- ifelse(nodes$name %in% names(latent_label),
+                        latent_label[nodes$name], nodes$name)
+  ggplot2::ggplot() +
+    ggplot2::geom_segment(
+      data = seg,
+      ggplot2::aes(x, y, xend = xend, yend = yend, linewidth = kind),
+      arrow = ggplot2::arrow(length = grid::unit(0.09, "inches"), type = "closed"),
+      colour = "grey25"
+    ) +
+    ggplot2::scale_linewidth_manual(values = c(measurement = 0.3, structure = 0.8),
+                                    guide = "none") +
+    ggplot2::geom_polygon(data = ellipse, ggplot2::aes(x, y, group = name),
+                          fill = "#f7e9ea", colour = "#8c1c2c") +
+    ggplot2::geom_rect(
+      data = box,
+      ggplot2::aes(xmin = x - w, xmax = x + w, ymin = y - h, ymax = y + h),
+      fill = "white", colour = "grey25"
+    ) +
+    ggplot2::geom_text(data = nodes,
+                       ggplot2::aes(x, y, label = label, size = shape)) +
+    ggplot2::scale_size_manual(values = c(box = 2.9, ellipse = 3.5),
+                               guide = "none") +
+    ggplot2::geom_label(
+      data = seg[seg$label != "", ],
+      ggplot2::aes((x + xend) / 2, (y + yend) / 2, label = label),
+      size = 3.3, linewidth = 0, fill = "white",
+      label.padding = grid::unit(0.12, "lines")
+    ) +
+    ggplot2::coord_equal(xlim = c(-0.3, 14.3), ylim = ylim, expand = FALSE) +
+    ggplot2::theme_void()
+}
+
+# 矢印の一覧を作ります。labelは矢印の中央に添える文字です。
+path_edges <- function(nodes, structure) {
+  items <- nodes$name[nodes$shape == "box" & nodes$name != "age"]
+  measurement <- data.frame(from = sub("_[1-5](_r)?$", "", items), to = items,
+                            label = "", kind = "measurement")
+  structure$kind <- "structure"
+  rbind(measurement, structure)
+}
+```
+
+```{r}
+#| label: fig-sem-model
+#| echo: false
+#| fig-cap: "今回のモデルのパス図。太い矢印が因子と年齢の間の関係、細い矢印が因子と質問の関係です。a・b・cは矢印に付けた名前です。"
+#| fig-alt: "パス図。中央に3つの楕円があり、左が社会的サポート、上がストレス、右が生活満足度。社会的サポートからストレスへの矢印にa、ストレスから生活満足度への矢印にb、社会的サポートから生活満足度への矢印にcと書かれています。下の四角形の年齢からは、社会的サポートと生活満足度へ矢印が伸びます。それぞれの楕円からは、その尺度の5つの質問を表す四角形へ細い矢印が伸びます。"
+#| fig-width: 9
+#| fig-height: 4.7
+model_structure <- data.frame(
+  from = c("support", "support", "stress", "age", "age"),
+  to = c("stress", "life_satisfaction", "life_satisfaction",
+         "support", "life_satisfaction"),
+  label = c("a", "c", "b", "", "")
+)
+draw_path(path_nodes(), path_edges(path_nodes(), model_structure))
+```
+
+社会的サポート・ストレス・生活満足度は、データに列がない潜在変数なので楕円で描きます。15の質問への回答と年齢は観測変数なので四角形で描きます。
+
+楕円から四角形への細い矢印は、因子分析のモデルと同じ関係を表します。例えば、社会的サポートの因子が高い人ほど `support_1` に大きい値を答えるという関係です。太い矢印は、因子や年齢の間に仮定した影響の関係です。
+
+パス図には、矢印の先の変数ごとに誤差（矢印の元の変数では説明できない部分）も描くのが正式な描き方です。[図 @fig-sem-model]では、見やすさのために誤差を省いています。解説動画には、2つの変数の相関を表す双方向の矢印も出てきます。今回のモデルには双方向の矢印はありません。
+
+矢印は分析する人が置いた仮定です。どの矢印を引くかは、理論や先行研究をもとに自分で決めます。データを分析しても、矢印の向きが正しいかどうかは分かりません。
+
+### 測定方程式と構造方程式
+
+パス図のモデルは、2種類の式の組み合わせに書き直せます。
+
+- 測定方程式：潜在変数がどの観測変数で測られているかを表す式。因子分析に対応します。
+- 構造方程式：変数どうしの影響の関係を表す式。回帰分析に対応します。
+
+`lavaan` では、モデルを次の書き方で記述します。
+
+| 式の種類 | 書き方 | 読み方 |
+|---|---|---|
+| 測定方程式 | `潜在変数 =~ 観測変数1 + 観測変数2` | 左辺の潜在変数を右辺の観測変数で測る |
+| 構造方程式 | `被説明変数 ~ 説明変数1 + 説明変数2` | 左辺の変数を右辺の変数で説明する |
+
+測定方程式の左辺には、潜在変数に付ける名前を自分で決めて書きます。構造方程式の書き方は `lm()` の回帰式と同じです。構造方程式には、観測変数だけでなく測定方程式で定義した潜在変数も書けます。
+
+[図 @fig-sem-model]のモデルは、3つの測定方程式と3つの構造方程式になります。
+
+| パス図の部分 | `lavaan` の式 |
+|---|---|
+| 社会的サポートの楕円から5つの質問への矢印 | `support =~ support_1 + support_2 + support_3 + support_4 + support_5_r` |
+| ストレスの楕円から5つの質問への矢印 | `stress =~ stress_1 + stress_2 + stress_3 + stress_4 + stress_5_r` |
+| 生活満足度の楕円から5つの質問への矢印 | `life_satisfaction =~ life_satisfaction_1 + …（5つの質問）` |
+| 年齢から社会的サポートへの矢印 | `support ~ age` |
+| 社会的サポートからストレスへの矢印 | `stress ~ support` |
+| 社会的サポート・ストレス・年齢から生活満足度への矢印 | `life_satisfaction ~ support + stress + age` |
+
+構造方程式は、矢印の先の変数ごとに1つ書きます。生活満足度には3本の矢印が向かっているので、右辺に3つの変数を並べます。
+
+### 直接効果と間接効果
+
+[図 @fig-sem-model]には、社会的サポートから生活満足度へ向かう経路が2つあります。
+
+1. 社会的サポートから生活満足度へ直接向かう矢印（c）。この矢印の係数を直接効果と呼びます。
+2. 社会的サポートからストレスへ向かい（a）、ストレスから生活満足度へ向かう（b）経路。この経路による影響を間接効果と呼びます。
+
+間接効果の大きさは、経路にある2つの係数の積 $a \times b$ で表します。例えば、社会的サポートが1高いとストレスが0.5低く（$a = -0.5$）、ストレスが1高いと生活満足度が0.4低い（$b = -0.4$）とします。このとき、社会的サポートが1高いと、ストレスを通じて生活満足度は $(-0.5) \times (-0.4) = 0.2$ 高くなります。
+
+直接効果と間接効果を足した $c + a \times b$ を総合効果と呼びます。
+
+`lavaan` で間接効果を求めるには、係数に名前（ラベル）を付けます。構造方程式の説明変数の前に `a *` のように書くと、その係数に `a` というラベルが付きます。ラベルを使った計算は `:=` で定義します。
+
+```{.r}
+stress ~ a * support
+life_satisfaction ~ c * support + b * stress + age
+indirect := a * b
+total := c + a * b
+```
+
+`indirect := a * b` は、`a` と `b` の積を `indirect` という名前で求める指定です。`lavaan` は推定値に加えて、標準誤差とp値も計算します。
+
+### 今回の仕様
+
+| 項目 | 今回の仕様 |
+|---|---|
+| データ | 逆転処理後の3列を加えた `sem_data` |
+| 対象 | 1,000人全員 |
+| 潜在変数 | 社会的サポート（`support`）・ストレス（`stress`）・生活満足度（`life_satisfaction`）。それぞれ1〜4番と逆転処理後の5番の5つの質問で測る |
+| 観測変数 | 15の質問（1〜5の整数）と年齢 `age`（20〜79歳） |
+| 構造方程式 | 社会的サポートを年齢で説明する。ストレスを社会的サポートで説明する。生活満足度を社会的サポート・ストレス・年齢で説明する |
+| 間接効果 | 社会的サポートからストレスを通じて生活満足度へ向かう経路。総合効果も求める |
+| 推定 | `lavaan::sem()`。推定方法は既定の最尤法 |
+| 数値の出力 | 因子負荷量・構造方程式の係数・間接効果・総合効果。標準化推定値も表示する |
+
+5段階の回答は、因子分析のページと同じく連続的な値とみなして分析します。モデルがデータにどの程度当てはまるかを表す適合度指標は、[確認的因子分析](confirmatory-factor-analysis.qmd)のページで扱います。
+
+## AIへの指示例 {#sec-prompt}
+
+AIには、モデルを `lavaan` の式に書いて推定するコードを作ってもらいます。AIが返したコードは自分のPositronで実行します。AIには変数名や値の範囲などの説明だけを伝え、CSVや個々の回答は渡しません。
+
+「構造方程式モデリングで分析するコードを作ってください」とだけ頼むと、どの矢印を引くかをAIが決めてしまいます。指示には、測定方程式と構造方程式の内容を矢印1本ずつ書きます。潜在変数の名前と係数のラベルも指定しておくと、本文の出力と照合しやすくなります。
+
+::: {.callout-tip title="AIへの指示例（全文）"}
+```{.default .prompt}
+Rのlavaanで構造方程式モデリングを行うコードを作ってください。実行は私がPositronで行います。
+データフレームsem_dataは準備済みです。成人1,000人の調査データで、欠損値はありません。
+使う列は、社会的サポートについての質問support_1〜support_4とsupport_5_r、ストレスについての質問stress_1〜stress_4とstress_5_r、生活満足度についての質問life_satisfaction_1〜life_satisfaction_4とlife_satisfaction_5_r、年齢ageです。
+質問の列は1〜5の整数で、_rの付いた列は逆転項目を6から引いて作った列です。ageは20〜79の整数（歳）です。
+測定方程式は3つです。潜在変数supportを社会的サポートの5列、stressをストレスの5列、life_satisfactionを生活満足度の5列で測ります。
+構造方程式は3つです。supportをageで説明します。stressをsupportで説明します。life_satisfactionをsupport、stress、ageで説明します。
+supportからstressへの係数にa、stressからlife_satisfactionへの係数にb、supportからlife_satisfactionへの係数にcというラベルを付けてください。
+間接効果indirectをa * b、総合効果totalをc + a * bとして、:= で定義してください。
+モデルをmodelという名前の文字列にし、lavaan::sem()で推定して結果をfitに保存してください。推定方法は既定のままにしてください。
+lavaan::summary()で結果を表示し、標準化推定値も表示（standardized = TRUE）してください。
+sem_dataを変更せず、列の追加や削除、逆転処理のやり直しはしないでください。
+代入は <-、パイプは |> を使い、関数はできるだけパッケージ名を付けてください。
+処理ごとに分け、短い説明を添えてください。
+```
+:::
+
+返ってきたコードをPositronのスクリプトに貼り、準備コードに続けて実行します。実行後は「[第[-@sec-checks]節（検証チェックリスト）](#sec-checks)」と照らし合わせ、必要に応じて下の参照コードも開いてください。エラーが出たら、個人の回答データを含めず、エラーメッセージと該当するコードをAIに伝えて修正を依頼してください。
+
+## 参照コードと出力 {#sec-reference}
+
+自分のコードを実行してから開き、結果を照合してください。
+
+::: {.callout-caution collapse="true" title="参照コードと出力（実行してから開く）"}
+
+まず、モデルを文字列として書き、`model` という名前で保存します。全体を引用符 `'` で囲み、1行に1つの式を書きます。
+
+```{r}
+#| label: sem-model
+model <- '
+  # 測定方程式
+  support =~ support_1 + support_2 + support_3 + support_4 + support_5_r
+  stress =~ stress_1 + stress_2 + stress_3 + stress_4 + stress_5_r
+  life_satisfaction =~ life_satisfaction_1 + life_satisfaction_2 +
+    life_satisfaction_3 + life_satisfaction_4 + life_satisfaction_5_r
+
+  # 構造方程式
+  support ~ age
+  stress ~ a * support
+  life_satisfaction ~ c * support + b * stress + age
+
+  # 間接効果と総合効果
+  indirect := a * b
+  total := c + a * b
+'
+```
+
+モデルの中の `#` から行末まではコメントで、推定には影響しません。式が長いときは、`+` の後で改行して次の行に続けられます。
+
+`lavaan::sem()` でモデルを推定し、結果を `fit` に保存します。1つ目にモデル、`data` にデータフレームを指定します。
+
+```{r}
+#| label: sem-fit
+fit <- lavaan::sem(model, data = sem_data)
+```
+
+`lavaan::summary()` で結果を表示します。`standardized = TRUE` は標準化推定値も表示する指定です。
+
+```{r}
+#| label: sem-summary
+lavaan::summary(fit, standardized = TRUE)
+```
+
+出力は次の部分に分かれています。
+
+| 出力の部分 | 内容 |
+|---|---|
+| 最初の行から `Number of observations` まで | 推定が終わったこと・推定方法・推定した値の数・分析人数 |
+| `Model Test User Model` | モデルの当てはまりの検定。このページでは当てはまりの評価には使わず、チェックリストでモデルの確認にだけ使います |
+| `Latent Variables` | 測定方程式の結果（因子負荷量） |
+| `Regressions` | 構造方程式の結果（係数） |
+| `Variances` | 誤差の分散 |
+| `Defined Parameters` | `:=` で定義した間接効果と総合効果 |
+
+`Latent Variables` の `life_stsfctn_1` は `life_satisfaction_1` のことです。`lavaan::summary()` は長い変数名を縮めて表示します。`Regressions` の `(a)` などの括弧は、係数に付けたラベルです。
+
+最後の `lavaan NOTE` はエラーではありません。`:=` で定義した値の標準誤差を近似的な方法で求めたことを知らせるメッセージです。
+
+:::
+
+## 検証チェックリスト {#sec-checks}
+
+::: {.callout-important title="検証チェックリスト"}
+- [ ] 出力の最初の行は `lavaan 0.7-4 ended normally after 36 iterations` のように `ended normally` を含むか（バージョンと反復の回数は違ってもよい）。
+- [ ] `Number of observations` は1000、`Number of model parameters` は35か。
+- [ ] `Latent Variables` に `support`・`stress`・`life_satisfaction` の3つがあり、それぞれに5つの質問が並ぶか。5番は `_r` の付いた列か。
+- [ ] 因子負荷量の `Std.all` は15問とも約0.58〜0.84の範囲にあるか。
+- [ ] `Regressions` の `Estimate` は `a` が約−0.431、`b` が約−0.304、`c` が約0.344か。`age` の係数は2つとも約0.017か。
+- [ ] `Regressions` の `Std.all` は `a` が約−0.398、`b` が約−0.298、`c` が約0.310か。
+- [ ] `Defined Parameters` の `indirect` は約0.131（`Std.all` は約0.118）、`total` は約0.475（`Std.all` は約0.428）か。
+- [ ] `Model Test User Model` の `Test statistic` は約116.997、`Degrees of freedom` は100か。
+:::
+
+最後の項目は、推定したモデルが本文と同じかを確かめるためのものです。矢印の引き方が本文と違うと、多くの場合この2つの値が変わります。値の意味は[確認的因子分析](confirmatory-factor-analysis.qmd)のページで扱います。
+
+ある尺度の5番だけ因子負荷量が負になっている場合は、逆転処理をしていない列を分析しています。モデルの式の列名に `_r` が付いているかを確かめてください。
+
+結果が `Length  Class   Mode` で始まる3行だけになる場合は、`summary(fit)` と書いています。`lavaan::summary(fit, standardized = TRUE)` と書くか、スクリプトの最初で `library(lavaan)` を実行してください。AIが `library(lavaan)` を使って `sem()` や `summary()` と書いたコードを返した場合は、そのまま使えます。
+
+`Std.lv` と `Std.all` の列がない場合は、`standardized = TRUE` が抜けています。
+
+`Latent Variables` の各因子の1番の `Estimate` が1.000になっていない場合は、AIが `std.lv = TRUE` を加えています。これは1番の因子負荷量を1に固定する代わりに、因子の分散（矢印が向かっている因子では誤差の分散）を1に固定する指定です。`Std.all` の値は変わりませんが、`Estimate` の値が本文と変わります。本文と照合するため、この指定を外すよう依頼し直してください。
+
+`Estimate` は本文と同じなのに `Std.Err` が少し違い、実行に時間がかかった場合は、AIが `se = "bootstrap"` を加えています。これは標準誤差をブートストラップ法（データから何度も抽出し直して推定を繰り返す方法）で求める指定です。誤りではありませんが、本文と照合するには既定のままにします。
+
+AIが `lavaan::cfa()` で推定するコードを返すこともあります。今回のモデルでは `lavaan::sem()` と同じ結果になりますが、この教材では構造方程式を含むモデルに `lavaan::sem()` を使います。
+
+## 結果の解釈 {#sec-interpretation}
+
+### 出力の列の読み方
+
+`Latent Variables`・`Regressions`・`Defined Parameters` の表には同じ6つの列が並びます。
+
+| 列 | 内容 |
+|---|---|
+| `Estimate` | 推定値。回答と年齢は元の単位、潜在変数は1番の質問を基準にした単位での値 |
+| `Std.Err` | 標準誤差 |
+| `z-value` | 推定値を標準誤差で割った値 |
+| `P(>|z|)` | 係数が0であるという帰無仮説を検定したp値 |
+| `Std.lv` | 潜在変数だけを分散1にそろえたときの推定値 |
+| `Std.all` | すべての変数を分散1にそろえたときの推定値（標準化推定値） |
+
+`Estimate` は、変数の単位によって大きさが変わります。`Std.all` はすべての変数を標準化したときの値で、係数どうしの大きさを比べるときに使います。このページでは `Estimate` と `Std.all` を読みます。
+
+### 測定方程式の結果
+
+`Latent Variables` の表が測定方程式の結果です。各因子の1番（`support_1`・`stress_1`・`life_satisfaction_1`）の `Estimate` は1.000で、標準誤差やp値が表示されていません。これは推定した値ではなく、あらかじめ1に固定した値です。
+
+潜在変数はデータにない変数なので、そのままでは単位が決まりません。`lavaan` は、最初に書いた観測変数の因子負荷量を1に固定して単位を決めます。残りの4問の `Estimate` は、1番と比べた相対的な大きさです。
+
+因子と質問の関係の強さは `Std.all` で読みます。`Std.all` は15問とも0.58〜0.84で、どの質問にも因子がはっきり表れています。この値は、探索的因子分析で求めた因子負荷量（0.58〜0.85）とほぼ同じ大きさです。どの尺度でも逆転処理後の5番が最も小さいことも、探索的因子分析の結果と同じです。
+
+### 構造方程式の結果
+
+`Regressions` の表が構造方程式の結果です。
+
+| 矢印 | ラベル | `Estimate` | `Std.all` |
+|---|---|---:|---:|
+| 年齢 → 社会的サポート | | 0.017 | 0.352 |
+| 社会的サポート → ストレス | `a` | −0.431 | −0.398 |
+| 社会的サポート → 生活満足度 | `c` | 0.344 | 0.310 |
+| ストレス → 生活満足度 | `b` | −0.304 | −0.298 |
+| 年齢 → 生活満足度 | | 0.017 | 0.306 |
+
+p値はどの係数も0.001未満です。
+
+社会的サポートからストレスへの係数 `a` は、標準化推定値で約−0.40です。社会的サポートの因子が1標準偏差高い人は、ストレスの因子が平均で約0.40標準偏差低いことを表します。
+
+生活満足度の構造方程式には説明変数が3つあるので、係数は重回帰分析と同じように読みます。`c` の標準化推定値は約0.31です。ストレスと年齢が同じ人どうしを比べても、社会的サポートが1標準偏差高い人は生活満足度が約0.31標準偏差高いことを表します。`b` は約−0.30で、社会的サポートと年齢が同じ人どうしを比べると、ストレスが高い人ほど生活満足度が低くなります。
+
+年齢の `Estimate` は1歳あたりの値なので、0.017と小さく見えます。10歳の違いに直すと約0.17です。標準化推定値は社会的サポートへの係数が約0.35、生活満足度への係数が約0.31で、年齢が高い人ほど社会的サポートも生活満足度も高い傾向があります。
+
+推定した標準化推定値をパス図に書き入れると、[図 @fig-sem-result]のようになります。論文では、このように推定値を添えたパス図で結果を報告することがよくあります。
+
+```{r}
+#| label: fig-sem-result
+#| echo: false
+#| fig-cap: "推定結果のパス図。矢印の数値は標準化推定値です。"
+#| fig-alt: "推定結果のパス図。社会的サポートからストレスへの矢印に−0.40、ストレスから生活満足度への矢印に−0.30、社会的サポートから生活満足度への矢印に0.31と書かれています。年齢から社会的サポートへの矢印は0.35、年齢から生活満足度への矢印は0.31です。楕円から質問への矢印には、社会的サポートが0.61〜0.81、ストレスが0.58〜0.81、生活満足度が0.65〜0.84の因子負荷量が書かれています。"
+#| fig-width: 9
+#| fig-height: 4.7
+std <- lavaan::standardizedSolution(fit)
+# 負の符号は本文と同じ全角のマイナスで表示します。
+std_label <- function(lhs, op, rhs) {
+  value <- std$est.std[std$lhs == lhs & std$op == op & std$rhs == rhs]
+  sub("-", "−", sprintf("%.2f", value))
+}
+result_edges <- path_edges(path_nodes(), model_structure)
+result_edges$label <- vapply(seq_len(nrow(result_edges)), function(i) {
+  if (result_edges$kind[i] == "measurement") {
+    std_label(result_edges$from[i], "=~", result_edges$to[i])
+  } else {
+    std_label(result_edges$to[i], "~", result_edges$from[i])
+  }
+}, character(1))
+draw_path(path_nodes(), result_edges)
+```
+
+### 直接効果・間接効果・総合効果
+
+社会的サポートから生活満足度への3つの効果は次のとおりです。
+
+| 効果 | 計算 | `Estimate` | `Std.all` |
+|---|---|---:|---:|
+| 直接効果 | `c` | 0.344 | 0.310 |
+| 間接効果 | `a * b` | 0.131 | 0.118 |
+| 総合効果 | `c + a * b` | 0.475 | 0.428 |
+
+間接効果の `Estimate` は $(-0.431) \times (-0.304) \approx 0.131$ です。`a` も `b` も負なので、積は正になります。社会的サポートが高い人はストレスが低く、ストレスが低い人は生活満足度が高いので、この経路でも社会的サポートが高いほど生活満足度は高くなります。間接効果のp値は0.001未満です。
+
+総合効果は標準化推定値で約0.43です。そのうち間接効果は約0.12で、総合効果の約28%（0.118 ÷ 0.428）に当たります。社会的サポートと生活満足度の関係の一部はストレスを通じた経路で表せますが、直接効果のほうが大きいという結果です。
+
+::: {.callout-note collapse="true" title="誤差の分散と説明できた割合"}
+`Variances` の表は誤差の分散です。変数名の前に `.` が付いている行は、矢印が向かっている変数の誤差（残差）の分散を表します。
+
+`Std.all` の列は、その変数の分散のうち説明できなかった割合です。`.stress` は約0.842なので、ストレスの因子の分散のうち社会的サポートで説明できたのは約16%です。`.life_satisfctn` は約0.556で、生活満足度の因子の分散の約44%を社会的サポート・ストレス・年齢で説明できています。
+
+質問の行（`.support_1` など）の `Std.all` は、因子分析の独自性（回答の分散のうち因子で説明できない割合）に当たります。
+:::
+
+::: {.callout-note collapse="true" title="尺度得点を使った重回帰分析との違い"}
+5つの質問の平均（尺度得点）を計算し、`lm()` で生活満足度の得点を社会的サポートの得点・ストレスの得点・年齢に回帰する方法もあります。この方法で求めた係数は、社会的サポートが約0.282、ストレスが約−0.287です。構造方程式モデリングの `c`（0.344）と `b`（−0.304）より、絶対値が小さくなります。
+
+尺度得点には、因子では説明できない質問ごとの誤差が含まれます。説明変数に誤差が含まれると、回帰係数は誤差がない場合の値からずれます。今回のデータでは、2つの係数とも0に近いほうへずれました。説明変数が複数あるときは、ずれの向きは決まっていません。構造方程式モデリングでは、測定方程式で誤差を分けたうえで因子どうしの関係を推定します。
+:::
+
+::: {.callout-note collapse="true" title="このデータの作り方と推定値"}
+模擬調査データの回答は、実際に人に尋ねたものではありません。[図 @fig-sem-model]と同じ形のモデルに沿って、乱数から作ったものです。
+
+1. 社会的サポートの因子の値は、標準化した年齢に0.3を掛けた値に乱数を足して作ります。
+2. ストレスの因子の値は、社会的サポートの因子の値に−0.4を掛けた値に乱数を足して作ります。
+3. 生活満足度の因子の値は、次の3つの値に乱数を足して作ります。社会的サポートに0.3を掛けた値、標準化した年齢に0.3を掛けた値、ストレスに地域ごとの係数を掛けた値です。ストレスの係数は地域Aが−0.2、地域Bが−0.5で、どちらの地域も500人です。
+4. 15の質問への回答は、それぞれの尺度の因子の値から作り、5段階に区切ります。
+
+社会的サポートとストレスの因子は分散が1になるように作ったので、係数は標準化推定値と比べられます。
+
+| 係数 | 作るときに決めた値 | 今回の標準化推定値 |
+|---|---:|---:|
+| 社会的サポート → ストレス（`a`） | −0.4 | −0.398 |
+| ストレス → 生活満足度（`b`） | 地域Aは−0.2、地域Bは−0.5 | −0.298 |
+| 社会的サポート → 生活満足度（`c`） | 0.3 | 0.310 |
+
+生活満足度の因子は分散が1より少し大きいので、`b` と `c` の標準化推定値は決めた値と完全には対応しません。それでも、推定値は決めた値に近くなりました。`b` は2つの地域の中間の値です。地域によって係数が違うかどうかは、[多母集団同時分析](multigroup-sem.qmd)のページで調べます。
+
+実際の調査では、作るときに決めた値は分かりません。生成に使ったプログラムは、[模擬調査データ](../data/mock-survey.qmd#sec-advanced)のページの「発展（任意）：模擬データを作り直す」からダウンロードできます。
+:::
+
+### この結果から言えないこと
+
+矢印の向きは分析する人が置いた仮定で、分析の結果ではありません。このデータは、すべての質問に同じ時点で答えてもらった調査を想定しています。社会的サポートが高いからストレスが低いのか、ストレスが低い人ほど周りに頼れると感じやすいのかは、この結果からは区別できません。矢印の向きを逆にしたモデルも、同じように推定できてしまいます。
+
+間接効果が0でないという結果も、「社会的サポートを増やせばストレスが減り、生活満足度が上がる」ことを示すものではありません。今回のモデルの仮定のもとで、3つの因子の相関を直接の経路とストレスを通じた経路に分けた結果です。
+
+このページでは、モデルがデータにどの程度当てはまるかを確かめていません。当てはまりの悪いモデルの係数を解釈しても意味がないので、実際の分析では適合度指標を必ず確認します。適合度指標とモデルどうしの比較は[確認的因子分析](confirmatory-factor-analysis.qmd)のページで扱います。
+
+本文の分析はここまでです。続いて、「[第[-@sec-exercises]節（練習問題）](#sec-exercises)」に取り組んでください。
+
+## 練習問題 {#sec-exercises}
+
+### 問1：パス図からモデルを書いて推定する
+
+[図 @fig-sem-exercise]は、本文のモデルからストレスを除いたモデルのパス図です。
+
+```{r}
+#| label: fig-sem-exercise
+#| echo: false
+#| fig-cap: "問1のモデルのパス図。"
+#| fig-alt: "パス図。左の楕円が社会的サポート、右の楕円が生活満足度で、社会的サポートから生活満足度へ矢印が伸びます。下の四角形の年齢からは、社会的サポートと生活満足度へ矢印が伸びます。それぞれの楕円からは、その尺度の5つの質問を表す四角形へ細い矢印が伸びます。ストレスはありません。"
+#| fig-width: 9
+#| fig-height: 3.2
+exercise_structure <- data.frame(
+  from = c("support", "age", "age"),
+  to = c("life_satisfaction", "support", "life_satisfaction"),
+  label = ""
+)
+exercise_nodes <- path_nodes(with_stress = FALSE)
+draw_path(exercise_nodes, path_edges(exercise_nodes, exercise_structure),
+          ylim = c(0.1, 4.8))
+```
+
+このパス図を測定方程式と構造方程式に書き直してください。[第[-@sec-prompt]節（AIへの指示例）](#sec-prompt)のプロンプトのどこを書き換えればよいかを考えてから、AIにコードを依頼して推定してください。データは本文と同じ `sem_data` を使います。
+
+結果を表示し、次の2点を説明してください。
+
+1. このモデルには測定方程式と構造方程式がそれぞれいくつあり、どのような式になるでしょうか。
+2. 社会的サポートから生活満足度への係数は、本文の直接効果と総合効果のどちらに近いでしょうか。その理由も説明してください。
+
+### 問2：結果を説明する
+
+本文の結果を見た友人が、次のように言ったとします。
+
+> `support_1` の因子負荷量は1.000で標準誤差も表示されていないから、`support_1` は社会的サポートを誤差なく測れている質問だね。それに、間接効果は `a` と `b` を足した−0.735だから、社会的サポートが高い人ほどストレスを通じて生活満足度が低くなるんだね。
+
+この2つの文は、それぞれどこが本文の結果と合わないでしょうか。本文の数値を使って3〜4文で説明してください。
+
+### 問3：動くコードが指示どおりかを確かめる {#exercise-check-code}
+
+[第[-@sec-prompt]節（AIへの指示例）](#sec-prompt)の指示を送ったところ、構造方程式と間接効果の部分が次のようになったコードが返ってきたとします。測定方程式は本文と同じです。
+
+```{.r}
+  support ~ age
+  stress ~ a * support
+  life_satisfaction ~ b * support + c * stress + age
+
+  indirect := a * b
+  total := c + a * b
+```
+
+エラーなく実行でき、`Regressions` の `Estimate` の値は本文と同じです。このコードは指示とどこが違うでしょうか。出力のどこを見れば気づけるかも答えてください。
+
+::: {.callout-note collapse="true" title="解答と確認のポイント（自分で解いてから開く）"}
+
+#### 問1
+
+プロンプトからは、ストレスに関わる記述を除きます。ストレスの列の説明・測定方程式・構造方程式に加えて、ラベルと間接効果の指定も取り除きます。
+
+```{r}
+#| label: sem-ex-model
+model_ex <- '
+  support =~ support_1 + support_2 + support_3 + support_4 + support_5_r
+  life_satisfaction =~ life_satisfaction_1 + life_satisfaction_2 +
+    life_satisfaction_3 + life_satisfaction_4 + life_satisfaction_5_r
+
+  support ~ age
+  life_satisfaction ~ support + age
+'
+fit_ex <- lavaan::sem(model_ex, data = sem_data)
+lavaan::summary(fit_ex, standardized = TRUE)
+```
+
+1つ目の説明の例：測定方程式は、社会的サポートを5つの質問で測る式と生活満足度を5つの質問で測る式の2つです。構造方程式も2つです。社会的サポートを年齢で説明する式（`support ~ age`）と生活満足度を社会的サポートと年齢で説明する式（`life_satisfaction ~ support + age`）です。
+
+2つ目の説明の例：社会的サポートから生活満足度への係数は約0.477（標準化推定値は約0.429）です。本文の直接効果0.344（0.310）ではなく、総合効果0.475（0.428）とほぼ同じ値です。このモデルにはストレスがないので、ストレスを通じた経路の分も社会的サポートの係数に含まれます。本文のモデルは、この係数を直接効果と間接効果に分けたものと言えます。
+
+モデルが違うので、2つの値は完全には一致しません。
+
+#### 問2
+
+1つ目の文は、固定した値を推定値と取り違えています。`support_1` の1.000は、潜在変数の単位を決めるために固定した値です。固定した値には標準誤差がありません。`support_1` の標準化後の因子負荷量（`Std.all`）は約0.737で、`Variances` の `.support_1` の `Std.all` は約0.457です。回答の分散の約46%は因子で説明できない誤差です。
+
+2つ目の文は間接効果を和で求めています。間接効果は2つの係数の積で、$(-0.431) \times (-0.304) \approx 0.131$ と正の値になります。
+
+説明の例：`support_1` の因子負荷量の1.000は、潜在変数の単位を決めるために固定した値で、誤差がないことを表すものではありません。標準化後の因子負荷量は約0.74で、回答の分散の約46%は因子で説明できない誤差です。間接効果は `a` と `b` の積で、約0.131と正の値になります。社会的サポートが高い人はストレスが低く、ストレスが低い人は生活満足度が高いので、ストレスを通じた経路でも生活満足度は高くなります。
+
+#### 問3
+
+指示と違うのは、ラベル `b` と `c` の位置です。指示では、ストレスから生活満足度への係数が `b`、社会的サポートから生活満足度への係数が `c` です。このコードでは `b` が社会的サポート、`c` がストレスの係数に付いています。
+
+```{r}
+#| label: sem-ex-check
+model_check <- '
+  support =~ support_1 + support_2 + support_3 + support_4 + support_5_r
+  stress =~ stress_1 + stress_2 + stress_3 + stress_4 + stress_5_r
+  life_satisfaction =~ life_satisfaction_1 + life_satisfaction_2 +
+    life_satisfaction_3 + life_satisfaction_4 + life_satisfaction_5_r
+
+  support ~ age
+  stress ~ a * support
+  life_satisfaction ~ b * support + c * stress + age
+
+  indirect := a * b
+  total := c + a * b
+'
+fit_check <- lavaan::sem(model_check, data = sem_data)
+check_estimates <- lavaan::parameterEstimates(fit_check)
+check_estimates[check_estimates$op %in% c("~", ":="),
+                c("lhs", "op", "rhs", "label", "est")]
+```
+
+`lavaan::parameterEstimates()` は推定値を表として取り出す関数です。ここでは構造方程式（`~`）と定義した値（`:=`）の行だけを表示しています。
+
+気づける箇所は2つあります。1つ目は `Regressions` の括弧のラベルです。`lavaan::summary()` の出力でも、`life_satisfaction ~` の下で `support` に `(b)`、`stress` に `(c)` と表示されます。2つ目は `Defined Parameters` の値です。`indirect` は約−0.148と負になり、`total` は約−0.453になります。本文の0.131と0.475とは符号も違います。
+
+引いた矢印は本文と同じなので、`Regressions` の `Estimate` や `Model Test User Model` の値は本文と一致します。違うのは `:=` で計算した値だけです。このコードの `indirect` は、`a`（社会的サポートからストレスへの係数）と直接効果の積で、どの経路の効果でもありません。
+
+ラベルを使った計算では、ラベルがどの係数に付いているかを出力で確かめてください。
+
+:::
+
+## 発展（任意） {#sec-advanced}
+
+この節では、推定した結果からRでパス図を描きます。本文の[図 @fig-sem-result]は、この教材のために位置を1つずつ指定して描いたものです。`semPlot` というパッケージを使うと、`lavaan` の結果からパス図を自動で描けます。
+
+`semPlot` は多くのパッケージを合わせてインストールするので、導入に時間がかかります。環境によってはインストールできないこともあります。この節は任意なので、インストールできなかった場合は読むだけでかまいません。
+
+```{r}
+#| label: sem-semplot-install
+#| eval: false
+install.packages("semPlot")
+```
+
+パス図は `semPlot::semPaths()` で描きます。1つ目に `lavaan::sem()` の結果を指定します。
+
+```{r}
+#| label: fig-sem-semplot
+#| fig-cap: "`semPlot::semPaths()` で描いたパス図。矢印の数値は標準化推定値です。"
+#| fig-alt: "自動で配置されたパス図。左に社会的サポートの楕円と5つの質問の四角形、右上に生活満足度の楕円と5つの質問、右下にストレスの楕円と5つの質問があり、右の中央に年齢の四角形があります。矢印には標準化推定値が書かれています。年齢から社会的サポートへの矢印とストレスから生活満足度への矢印が交差し、交差した位置で数値が重なっています。"
+#| fig-width: 8
+#| fig-height: 5.5
+semPlot::semPaths(fit, what = "path", whatLabels = "std",
+                  residuals = FALSE, rotation = 2, nCharNodes = 0,
+                  sizeMan = 13, sizeMan2 = 3, sizeLat = 12, sizeLat2 = 6,
+                  edge.color = "black", edge.label.cex = 0.8)
+```
+
+主な指定の意味は次のとおりです。
+
+| 指定 | 意味 |
+|---|---|
+| `what = "path"` | 矢印をすべて同じ太さで描く |
+| `whatLabels = "std"` | 矢印に標準化推定値を添える |
+| `residuals = FALSE` | 誤差を描かない |
+| `rotation = 2` | 図の向き。1〜4で変えられる |
+| `nCharNodes = 0` | 変数名を省略せずに表示する |
+| `sizeMan`・`sizeMan2` | 四角形の幅と高さ |
+| `sizeLat`・`sizeLat2` | 楕円の幅と高さ |
+
+点線の矢印は、因子負荷量を1に固定した質問を表します。
+
+`semPlot::semPaths()` は図形の位置を自動で決めるので、矢印や数値が重なることがあります。[図 @fig-sem-semplot]でも、矢印が交差した位置で数値が重なっています。`rotation` や図形の大きさを変えて、読みやすい配置を探してみましょう。論文に載せる図は、自動で描いた図をもとに作図ソフトで描き直すこともよくあります。
