@@ -125,11 +125,7 @@ pre > code.sourceCode > span > a:first-child::before { text-decoration: underlin
 
 <meta property="og:title" content="確認的因子分析 – 心理学のためのデータ解析">
 <meta property="og:description" content="どの質問がどの因子に表れるかを先に決めて因子分析を行い、そのモデルがデータに当てはまるかを適合度指標で確かめます。lavaanで推定し、因子の数が違うモデルとも比べます。">
-<meta property="og:image" content="https://tomoecon.github.io/psych-data-analysis/sem/confirmatory-factor-analysis_files/figure-html/fig-cfa-model-1.png">
 <meta property="og:site_name" content="心理学のためのデータ解析">
-<meta property="og:image:alt" content="パス図。中央に3つの楕円があり、左が社会的サポート、上がストレス、右が生活満足度。それぞれの楕円からは、その尺度の5つの質問を表す四角形だけへ細い矢印が伸びます。3つの楕円の間は、両端に矢印がある曲線で互いに結ばれています。">
-<meta property="og:image:height" content="864">
-<meta property="og:image:width" content="1728">
 </head>
 
 <body class="nav-sidebar docked nav-fixed quarto-light"><a id="quarto-skip-link" class="visually-hidden-focusable" href="#quarto-document-content">メインコンテンツにスキップ</a>
@@ -550,23 +546,7 @@ pre > code.sourceCode > span > a:first-child::before { text-decoration: underlin
 </tr>
 </tbody>
 </table>
-<p><a href="../sem/sem-basics.html">SEMの基礎</a>の測定方程式は、確認的因子分析のモデルと同じ形です。構造方程式を書かずに測定方程式だけを推定すると、確認的因子分析になります。このとき、因子どうしの間には一方向の矢印を引かず、因子間相関を推定します。</p>
-<p>今回のモデルをパス図に描くと、<a href="#fig-cfa-model" class="quarto-xref">図&nbsp;1</a>のようになります。</p>
-<div class="cell">
-<div class="cell-output-display">
-<div id="fig-cfa-model" class="quarto-float quarto-figure quarto-figure-center anchored" alt="パス図。中央に3つの楕円があり、左が社会的サポート、上がストレス、右が生活満足度。それぞれの楕円からは、その尺度の5つの質問を表す四角形だけへ細い矢印が伸びます。3つの楕円の間は、両端に矢印がある曲線で互いに結ばれています。">
-<figure class="quarto-float quarto-float-fig figure">
-<div aria-describedby="fig-cfa-model-caption-0ceaefa1-69ba-4598-a22c-09a6ac19f8ca">
-<img src="confirmatory-factor-analysis_files/figure-html/fig-cfa-model-1.png" class="img-fluid figure-img" alt="パス図。中央に3つの楕円があり、左が社会的サポート、上がストレス、右が生活満足度。それぞれの楕円からは、その尺度の5つの質問を表す四角形だけへ細い矢印が伸びます。3つの楕円の間は、両端に矢印がある曲線で互いに結ばれています。" width="864">
-</div>
-<figcaption class="quarto-float-caption-bottom quarto-float-caption quarto-float-fig" id="fig-cfa-model-caption-0ceaefa1-69ba-4598-a22c-09a6ac19f8ca">
-図&nbsp;1: 今回のモデルのパス図。細い矢印が因子と質問の関係、因子の間を結ぶ双方向の矢印が因子間相関です。
-</figcaption>
-</figure>
-</div>
-</div>
-</div>
-<p>各因子からは、その尺度の5つの質問だけに矢印が伸びます。矢印のない因子と質問の組み合わせは、因子負荷量を0に固定した組み合わせです。因子の間を結ぶ双方向の矢印は、因子間相関を表します。SEMの基礎の図と同じく、見やすさのために誤差は省いています。</p>
+<p><a href="../sem/sem-basics.html">SEMの基礎</a>の測定方程式は、確認的因子分析のモデルと同じ形です。構造方程式を書かずに測定方程式だけを推定すると、確認的因子分析になります。このとき、因子どうしの間には矢印を引かず、因子間相関を推定します。</p>
 <p>確認的因子分析では分析の前にモデルを決めるので、どの質問がどの因子に表れるかについての仮説が必要です。仮説は、尺度を作ったときの考え方や先行研究をもとに立てます。</p>
 </section>
 <section id="適合度指標" class="level3">
