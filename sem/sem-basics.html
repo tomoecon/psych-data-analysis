@@ -326,6 +326,12 @@ window.Quarto = {
  <span class="menu-text">SEMの基礎</span></a>
   </div>
 </li>
+          <li class="sidebar-item">
+  <div class="sidebar-item-container"> 
+  <a href="../sem/confirmatory-factor-analysis.html" class="sidebar-item-text sidebar-link">
+ <span class="menu-text">確認的因子分析</span></a>
+  </div>
+</li>
       </ul>
   </li>
         <li class="sidebar-item sidebar-item-section">
@@ -739,7 +745,7 @@ window.Quarto = {
 </tr>
 </tbody>
 </table>
-<p>5段階の回答は、因子分析のページと同じく連続的な値とみなして分析します。モデルがデータにどの程度当てはまるかを表す適合度指標は、確認的因子分析のページで扱います。</p>
+<p>5段階の回答は、因子分析のページと同じく連続的な値とみなして分析します。モデルがデータにどの程度当てはまるかを表す適合度指標は、<a href="../sem/confirmatory-factor-analysis.html">確認的因子分析</a>のページで扱います。</p>
 </section>
 </section>
 <section id="sec-prompt" class="level2" data-number="4">
@@ -976,7 +982,7 @@ Defined Parameters:
 </ul>
 </div>
 </div>
-<p>最後の項目は、推定したモデルが本文と同じかを確かめるためのものです。矢印の引き方が本文と違うと、多くの場合この2つの値が変わります。値の意味は確認的因子分析のページで扱います。</p>
+<p>最後の項目は、推定したモデルが本文と同じかを確かめるためのものです。矢印の引き方が本文と違うと、多くの場合この2つの値が変わります。値の意味は<a href="../sem/confirmatory-factor-analysis.html">確認的因子分析</a>のページで扱います。</p>
 <p>ある尺度の5番だけ因子負荷量が負になっている場合は、逆転処理をしていない列を分析しています。モデルの式の列名に <code>_r</code> が付いているかを確かめてください。</p>
 <p>結果が <code>Length  Class   Mode</code> で始まる3行だけになる場合は、<code>summary(fit)</code> と書いています。<code>lavaan::summary(fit, standardized = TRUE)</code> と書くか、スクリプトの最初で <code>library(lavaan)</code> を実行してください。AIが <code>library(lavaan)</code> を使って <code>sem()</code> や <code>summary()</code> と書いたコードを返した場合は、そのまま使えます。</p>
 <p><code>Std.lv</code> と <code>Std.all</code> の列がない場合は、<code>standardized = TRUE</code> が抜けています。</p>
@@ -1226,7 +1232,7 @@ Defined Parameters:
 <h3 class="anchored" data-anchor-id="この結果から言えないこと">この結果から言えないこと</h3>
 <p>矢印の向きは分析する人が置いた仮定で、分析の結果ではありません。このデータは、すべての質問に同じ時点で答えてもらった調査を想定しています。社会的サポートが高いからストレスが低いのか、ストレスが低い人ほど周りに頼れると感じやすいのかは、この結果からは区別できません。矢印の向きを逆にしたモデルも、同じように推定できてしまいます。</p>
 <p>間接効果が0でないという結果も、「社会的サポートを増やせばストレスが減り、生活満足度が上がる」ことを示すものではありません。今回のモデルの仮定のもとで、3つの因子の相関を直接の経路とストレスを通じた経路に分けた結果です。</p>
-<p>このページでは、モデルがデータにどの程度当てはまるかを確かめていません。当てはまりの悪いモデルの係数を解釈しても意味がないので、実際の分析では適合度指標を必ず確認します。適合度指標とモデルどうしの比較は確認的因子分析のページで扱います。</p>
+<p>このページでは、モデルがデータにどの程度当てはまるかを確かめていません。当てはまりの悪いモデルの係数を解釈しても意味がないので、実際の分析では適合度指標を必ず確認します。適合度指標とモデルどうしの比較は<a href="../sem/confirmatory-factor-analysis.html">確認的因子分析</a>のページで扱います。</p>
 <p>本文の分析はここまでです。続いて、「<a href="#sec-exercises">第<span class="quarto-xref">8</span>節（練習問題）</a>」に取り組んでください。</p>
 </section>
 </section>

@@ -1,2 +1,1882 @@
 <!DOCTYPE html>
-<html xmlns="http://www.w3.org/1999/xhtml" lang="ja" xml:lang="ja"></html>
+<html xmlns="http://www.w3.org/1999/xhtml" lang="ja" xml:lang="ja"><head>
+
+<meta charset="utf-8">
+<meta name="generator" content="quarto-1.11.9">
+
+<meta name="viewport" content="width=device-width, initial-scale=1.0, user-scalable=yes">
+
+<meta name="dcterms.date" content="2026-12-15">
+<meta name="description" content="どの質問がどの因子に表れるかを先に決めて因子分析を行い、そのモデルがデータに当てはまるかを適合度指標で確かめます。lavaanで推定し、因子の数が違うモデルとも比べます。">
+
+<title>確認的因子分析 – 心理学のためのデータ解析</title>
+<style>
+/* Default styles provided by pandoc.
+** See https://pandoc.org/MANUAL.html#variables-for-html for config info.
+*/
+span.smallcaps{font-variant: small-caps;}
+div.columns{display: flex; gap: 1.5em;}
+div.column{flex: auto;}
+@media screen {
+div.columns{gap: min(4vw, 1.5em);}
+div.column{overflow-x: auto;}
+}
+div.hanging-indent{margin-left: 1.5em; text-indent: -1.5em;}
+ul.task-list{list-style: none;}
+ul.task-list li input[type="checkbox"] {
+  width: 0.8em;
+  margin: 0 0.8em 0.2em -1em; /* quarto-specific, see https://github.com/quarto-dev/quarto-cli/issues/4556 */ 
+  vertical-align: middle;
+}
+/* CSS for syntax highlighting */
+html { -webkit-text-size-adjust: 100%; }
+pre > code.sourceCode { white-space: pre; position: relative; }
+pre > code.sourceCode > span { display: inline-block; line-height: 1.25; }
+pre > code.sourceCode > span:empty { height: 1.2em; }
+.sourceCode { overflow: visible; }
+code.sourceCode > span { color: inherit; text-decoration: inherit; }
+div.sourceCode { margin: 1em 0; }
+pre.sourceCode { margin: 0; }
+@media screen {
+div.sourceCode { overflow: auto; }
+}
+@media print {
+pre > code.sourceCode { white-space: pre-wrap; }
+pre > code.sourceCode > span { text-indent: -5em; padding-left: 5em; }
+}
+pre.numberSource code
+  { counter-reset: source-line 0; }
+pre.numberSource code > span
+  { position: relative; left: -4em; counter-increment: source-line; }
+pre.numberSource code > span > a:first-child::before
+  { content: counter(source-line);
+    position: relative; left: -1em; text-align: right; vertical-align: baseline;
+    border: none; display: inline-block;
+    -webkit-touch-callout: none; -webkit-user-select: none;
+    -khtml-user-select: none; -moz-user-select: none;
+    -ms-user-select: none; user-select: none;
+    padding: 0 4px; width: 4em;
+  }
+pre.numberSource { margin-left: 3em;  padding-left: 4px; }
+div.sourceCode
+  {   }
+@media screen {
+pre > code.sourceCode > span > a:first-child::before { text-decoration: underline; }
+}
+</style>
+
+
+<script src="../site_libs/quarto-nav/quarto-nav.js"></script>
+<script src="../site_libs/quarto-nav/headroom.min.js"></script>
+<script src="../site_libs/clipboard/clipboard.min.js"></script>
+<script src="../site_libs/quarto-search/autocomplete.umd.js"></script>
+<script src="../site_libs/quarto-search/fuse.min.js"></script>
+<script src="../site_libs/quarto-search/quarto-search.js"></script>
+<meta name="quarto:offset" content="../">
+<link href="../favicon.svg" rel="icon" type="image/svg+xml">
+<script src="../site_libs/quarto-html/quarto.js" type="module"></script>
+<script src="../site_libs/quarto-html/tabsets/tabsets.js" type="module"></script>
+<script src="../site_libs/quarto-html/scrollable-regions/scrollable-regions.js" type="module"></script>
+<script src="../site_libs/quarto-html/popper.min.js"></script>
+<script src="../site_libs/quarto-html/tippy.umd.min.js"></script>
+<script src="../site_libs/quarto-html/anchor.min.js"></script>
+<link href="../site_libs/quarto-html/tippy.css" rel="stylesheet">
+<link href="../site_libs/quarto-html/quarto-syntax-highlighting-93e1d27945367ee87e6bb66a83736caa.css" rel="stylesheet" id="quarto-text-highlighting-styles">
+<script src="../site_libs/bootstrap/bootstrap.min.js"></script>
+<link href="../site_libs/bootstrap/bootstrap-icons.css" rel="stylesheet">
+<link href="../site_libs/bootstrap/bootstrap-953ab3ed7334564d14e0e976ec442bd3.min.css" rel="stylesheet" append-hash="true" id="quarto-bootstrap" data-mode="light">
+<script id="quarto-search-options" type="application/json">{
+  "location": "navbar",
+  "copy-button": false,
+  "collapse-after": 3,
+  "panel-placement": "end",
+  "type": "overlay",
+  "limit": 50,
+  "keyboard-shortcut": [
+    "f",
+    "/",
+    "s"
+  ],
+  "language": {
+    "search-no-results-text": "一致なし",
+    "search-matching-documents-text": "一致した文書",
+    "search-copy-link-title": "検索へのリンクをコピー",
+    "search-hide-matches-text": "追加の検索結果を非表示",
+    "search-more-match-text": "追加の検索結果",
+    "search-more-matches-text": "追加の検索結果",
+    "search-clear-button-title": "消去",
+    "search-text-placeholder": "",
+    "search-detached-cancel-button-title": "取消",
+    "search-submit-button-title": "検索",
+    "search-label": "サーチ",
+    "search-box-placeholder-text": "検索"
+  }
+}</script>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin="">
+<link href="https://fonts.googleapis.com/css2?family=BIZ+UDPGothic:wght@400;700&amp;family=BIZ+UDGothic:wght@400;700&amp;family=Source+Code+Pro:wght@400;600&amp;display=swap" rel="stylesheet">
+<script>
+  // 印刷時に、畳んである参照コードを開いた状態にする
+  window.addEventListener("beforeprint", function () {
+    document.querySelectorAll("details").forEach(function (d) { d.open = true; });
+  });
+</script>
+
+
+<meta property="og:title" content="確認的因子分析 – 心理学のためのデータ解析">
+<meta property="og:description" content="どの質問がどの因子に表れるかを先に決めて因子分析を行い、そのモデルがデータに当てはまるかを適合度指標で確かめます。lavaanで推定し、因子の数が違うモデルとも比べます。">
+<meta property="og:image" content="https://tomoecon.github.io/psych-data-analysis/sem/confirmatory-factor-analysis_files/figure-html/fig-cfa-model-1.png">
+<meta property="og:site_name" content="心理学のためのデータ解析">
+<meta property="og:image:alt" content="パス図。中央に3つの楕円があり、左が社会的サポート、上がストレス、右が生活満足度。それぞれの楕円からは、その尺度の5つの質問を表す四角形だけへ細い矢印が伸びます。3つの楕円の間は、両端に矢印がある曲線で互いに結ばれています。">
+<meta property="og:image:height" content="864">
+<meta property="og:image:width" content="1728">
+</head>
+
+<body class="nav-sidebar docked nav-fixed quarto-light"><a id="quarto-skip-link" class="visually-hidden-focusable" href="#quarto-document-content">メインコンテンツにスキップ</a>
+
+<div id="quarto-search-results"></div>
+  <header id="quarto-header" class="headroom fixed-top">
+    <nav class="navbar navbar-expand-lg " data-bs-theme="dark" aria-label="ウェブサイト">
+      <div class="navbar-container container-fluid">
+      <div class="navbar-brand-container mx-auto">
+    <a class="navbar-brand" href="../index.html">
+    <span class="navbar-title">心理学のためのデータ解析</span>
+    </a>
+  </div>
+          <button class="navbar-toggler" type="button" data-bs-toggle="collapse" data-bs-target="#navbarCollapse" aria-controls="navbarCollapse" aria-expanded="false" aria-label="ナビゲーションを切り替える" onclick="if (window.quartoToggleHeadroom) { window.quartoToggleHeadroom(); }">
+  <span class="navbar-toggler-icon"></span>
+</button>
+          <div class="collapse navbar-collapse" id="navbarCollapse">
+            <ul class="navbar-nav navbar-nav-scroll me-auto">
+  <li class="nav-item">
+    <a class="nav-link" href="../courses/undergraduate-schedule.html"> 
+<span class="menu-text">学部の日程</span></a>
+  </li>  
+  <li class="nav-item">
+    <a class="nav-link" href="../courses/graduate-schedule.html"> 
+<span class="menu-text">大学院の日程</span></a>
+  </li>  
+</ul>
+            <ul class="navbar-nav navbar-nav-scroll ms-auto">
+  <li class="nav-item compact">
+    <a class="nav-link" href="https://github.com/tomoecon/psych-data-analysis"> <i class="bi bi-github" role="img" aria-label="GitHub">
+</i> 
+<span class="menu-text"></span></a>
+  </li>  
+</ul>
+          </div> <!-- /navcollapse -->
+            <div class="quarto-navbar-tools">
+</div>
+            <div id="quarto-search" class="" title="サーチ"></div>
+      </div> <!-- /container-fluid -->
+    </nav>
+  <nav class="quarto-secondary-nav" aria-label="ツールバー">
+    <div class="container-fluid d-flex">
+      <button type="button" class="quarto-btn-toggle btn" data-bs-toggle="collapse" role="button" data-bs-target=".quarto-sidebar-collapse-item" aria-controls="quarto-sidebar" aria-expanded="false" aria-label="サイドバーを切り替える" onclick="if (window.quartoToggleHeadroom) { window.quartoToggleHeadroom(); }">
+        <i class="bi bi-layout-text-sidebar-reverse"></i>
+      </button>
+        <nav class="quarto-page-breadcrumbs" aria-label="パンくずリスト"><ol class="breadcrumb"><li class="breadcrumb-item"><a href="../sem/sem-basics.html">構造方程式モデリング</a></li><li class="breadcrumb-item"><a href="../sem/confirmatory-factor-analysis.html">確認的因子分析</a></li></ol></nav>
+        <a class="flex-grow-1" data-bs-toggle="collapse" data-bs-target=".quarto-sidebar-collapse-item" onclick="if (window.quartoToggleHeadroom) { window.quartoToggleHeadroom(); }">      
+        </a>
+    </div>
+  </nav>
+</header>
+<!-- content -->
+<div id="quarto-content" class="quarto-container page-columns page-rows-contents page-layout-article page-navbar">
+<!-- sidebar -->
+  <nav id="quarto-sidebar" class="sidebar collapse collapse-horizontal quarto-sidebar-collapse-item sidebar-navigation docked overflow-auto" aria-label="セクション">
+    <div class="sidebar-menu-container"> 
+    <ul class="list-unstyled mt-1">
+        <li class="sidebar-item">
+  <div class="sidebar-item-container"> 
+  <a href="../index.html" class="sidebar-item-text sidebar-link">
+ <span class="menu-text">はじめに</span></a>
+  </div>
+</li>
+        <li class="sidebar-item sidebar-item-section">
+      <div class="sidebar-item-container"> 
+            <button type="button" class="sidebar-item-text sidebar-item-toggle sidebar-link text-start" data-bs-toggle="collapse" data-bs-target="#quarto-sidebar-section-1" aria-controls="quarto-sidebar-section-1" aria-expanded="true">
+ <span class="menu-text" id="quarto-sidebar-section-1-label">RとAIの使い方</span><i class="bi bi-chevron-right" aria-hidden="true"></i></button>
+      </div>
+      <ul id="quarto-sidebar-section-1" aria-labelledby="quarto-sidebar-section-1-label" class="collapse list-unstyled sidebar-section depth1 show">  
+          <li class="sidebar-item">
+  <div class="sidebar-item-container"> 
+  <a href="../start/positron-setup.html" class="sidebar-item-text sidebar-link">
+ <span class="menu-text">RとPositronのセットアップ</span></a>
+  </div>
+</li>
+          <li class="sidebar-item">
+  <div class="sidebar-item-container"> 
+  <a href="../start/generative-ai.html" class="sidebar-item-text sidebar-link">
+ <span class="menu-text">生成AIと統計プログラミング</span></a>
+  </div>
+</li>
+          <li class="sidebar-item">
+  <div class="sidebar-item-container"> 
+  <a href="../start/data-preprocessing.html" class="sidebar-item-text sidebar-link">
+ <span class="menu-text">データの前処理</span></a>
+  </div>
+</li>
+      </ul>
+  </li>
+        <li class="sidebar-item sidebar-item-section">
+      <div class="sidebar-item-container"> 
+            <button type="button" class="sidebar-item-text sidebar-item-toggle sidebar-link text-start" data-bs-toggle="collapse" data-bs-target="#quarto-sidebar-section-2" aria-controls="quarto-sidebar-section-2" aria-expanded="true">
+ <span class="menu-text" id="quarto-sidebar-section-2-label">回帰分析</span><i class="bi bi-chevron-right" aria-hidden="true"></i></button>
+      </div>
+      <ul id="quarto-sidebar-section-2" aria-labelledby="quarto-sidebar-section-2-label" class="collapse list-unstyled sidebar-section depth1 show">  
+          <li class="sidebar-item">
+  <div class="sidebar-item-container"> 
+  <a href="../regression/simple-regression.html" class="sidebar-item-text sidebar-link">
+ <span class="menu-text">単回帰モデル</span></a>
+  </div>
+</li>
+          <li class="sidebar-item">
+  <div class="sidebar-item-container"> 
+  <a href="../regression/log-transform.html" class="sidebar-item-text sidebar-link">
+ <span class="menu-text">対数変換</span></a>
+  </div>
+</li>
+          <li class="sidebar-item">
+  <div class="sidebar-item-container"> 
+  <a href="../regression/polynomial-regression.html" class="sidebar-item-text sidebar-link">
+ <span class="menu-text">多項式回帰</span></a>
+  </div>
+</li>
+      </ul>
+  </li>
+        <li class="sidebar-item sidebar-item-section">
+      <div class="sidebar-item-container"> 
+            <button type="button" class="sidebar-item-text sidebar-item-toggle sidebar-link text-start" data-bs-toggle="collapse" data-bs-target="#quarto-sidebar-section-3" aria-controls="quarto-sidebar-section-3" aria-expanded="true">
+ <span class="menu-text" id="quarto-sidebar-section-3-label">一般化線形モデル</span><i class="bi bi-chevron-right" aria-hidden="true"></i></button>
+      </div>
+      <ul id="quarto-sidebar-section-3" aria-labelledby="quarto-sidebar-section-3-label" class="collapse list-unstyled sidebar-section depth1 show">  
+          <li class="sidebar-item">
+  <div class="sidebar-item-container"> 
+  <a href="../glm/logistic-regression.html" class="sidebar-item-text sidebar-link">
+ <span class="menu-text">ロジスティック回帰</span></a>
+  </div>
+</li>
+          <li class="sidebar-item">
+  <div class="sidebar-item-container"> 
+  <a href="../glm/multinomial-logistic.html" class="sidebar-item-text sidebar-link">
+ <span class="menu-text">多項ロジスティック回帰</span></a>
+  </div>
+</li>
+      </ul>
+  </li>
+        <li class="sidebar-item sidebar-item-section">
+      <div class="sidebar-item-container"> 
+            <button type="button" class="sidebar-item-text sidebar-item-toggle sidebar-link text-start" data-bs-toggle="collapse" data-bs-target="#quarto-sidebar-section-4" aria-controls="quarto-sidebar-section-4" aria-expanded="true">
+ <span class="menu-text" id="quarto-sidebar-section-4-label">因子分析</span><i class="bi bi-chevron-right" aria-hidden="true"></i></button>
+      </div>
+      <ul id="quarto-sidebar-section-4" aria-labelledby="quarto-sidebar-section-4-label" class="collapse list-unstyled sidebar-section depth1 show">  
+          <li class="sidebar-item">
+  <div class="sidebar-item-container"> 
+  <a href="../factor-analysis/factor-analysis-basics.html" class="sidebar-item-text sidebar-link">
+ <span class="menu-text">因子分析の基礎</span></a>
+  </div>
+</li>
+          <li class="sidebar-item">
+  <div class="sidebar-item-container"> 
+  <a href="../factor-analysis/exploratory-factor-analysis.html" class="sidebar-item-text sidebar-link">
+ <span class="menu-text">探索的因子分析</span></a>
+  </div>
+</li>
+      </ul>
+  </li>
+        <li class="sidebar-item sidebar-item-section">
+      <div class="sidebar-item-container"> 
+            <button type="button" class="sidebar-item-text sidebar-item-toggle sidebar-link text-start" data-bs-toggle="collapse" data-bs-target="#quarto-sidebar-section-5" aria-controls="quarto-sidebar-section-5" aria-expanded="true">
+ <span class="menu-text" id="quarto-sidebar-section-5-label">構造方程式モデリング</span><i class="bi bi-chevron-right" aria-hidden="true"></i></button>
+      </div>
+      <ul id="quarto-sidebar-section-5" aria-labelledby="quarto-sidebar-section-5-label" class="collapse list-unstyled sidebar-section depth1 show">  
+          <li class="sidebar-item">
+  <div class="sidebar-item-container"> 
+  <a href="../sem/sem-basics.html" class="sidebar-item-text sidebar-link">
+ <span class="menu-text">SEMの基礎</span></a>
+  </div>
+</li>
+          <li class="sidebar-item">
+  <div class="sidebar-item-container"> 
+  <a href="../sem/confirmatory-factor-analysis.html" class="sidebar-item-text sidebar-link active">
+ <span class="menu-text">確認的因子分析</span></a>
+  </div>
+</li>
+      </ul>
+  </li>
+        <li class="sidebar-item sidebar-item-section">
+      <div class="sidebar-item-container"> 
+            <button type="button" class="sidebar-item-text sidebar-item-toggle sidebar-link text-start" data-bs-toggle="collapse" data-bs-target="#quarto-sidebar-section-6" aria-controls="quarto-sidebar-section-6" aria-expanded="true">
+ <span class="menu-text" id="quarto-sidebar-section-6-label">発展</span><i class="bi bi-chevron-right" aria-hidden="true"></i></button>
+      </div>
+      <ul id="quarto-sidebar-section-6" aria-labelledby="quarto-sidebar-section-6-label" class="collapse list-unstyled sidebar-section depth1 show">  
+      </ul>
+  </li>
+        <li class="sidebar-item sidebar-item-section">
+      <div class="sidebar-item-container"> 
+            <button type="button" class="sidebar-item-text sidebar-item-toggle sidebar-link text-start" data-bs-toggle="collapse" data-bs-target="#quarto-sidebar-section-7" aria-controls="quarto-sidebar-section-7" aria-expanded="true">
+ <span class="menu-text" id="quarto-sidebar-section-7-label">データ</span><i class="bi bi-chevron-right" aria-hidden="true"></i></button>
+      </div>
+      <ul id="quarto-sidebar-section-7" aria-labelledby="quarto-sidebar-section-7-label" class="collapse list-unstyled sidebar-section depth1 show">  
+          <li class="sidebar-item">
+  <div class="sidebar-item-container"> 
+  <a href="../data/mock-survey.html" class="sidebar-item-text sidebar-link">
+ <span class="menu-text">模擬調査データ</span></a>
+  </div>
+</li>
+      </ul>
+  </li>
+    </ul>
+    </div>
+</nav>
+<div id="quarto-sidebar-glass" class="quarto-sidebar-collapse-item" data-bs-toggle="collapse" data-bs-target=".quarto-sidebar-collapse-item"></div>
+<!-- margin-sidebar -->
+    <div id="quarto-margin-sidebar" class="sidebar margin-sidebar">
+        <nav id="TOC" role="doc-toc" aria-labelledby="toc-title" class="toc-active" data-toc-expanded="99">
+    <h2 id="toc-title">このページの内容</h2>
+   
+  <ul class="collapse">
+  <li><a href="#sec-purpose" id="toc-sec-purpose" class="nav-link active" data-scroll-target="#sec-purpose"><span class="header-section-number">1</span> 目的</a></li>
+  <li><a href="#sec-setup" id="toc-sec-setup" class="nav-link" data-scroll-target="#sec-setup"><span class="header-section-number">2</span> 準備</a></li>
+  <li><a href="#sec-spec" id="toc-sec-spec" class="nav-link" data-scroll-target="#sec-spec"><span class="header-section-number">3</span> 分析の仕様を言葉にする</a></li>
+  <li><a href="#sec-prompt" id="toc-sec-prompt" class="nav-link" data-scroll-target="#sec-prompt"><span class="header-section-number">4</span> AIへの指示例</a></li>
+  <li><a href="#sec-reference" id="toc-sec-reference" class="nav-link" data-scroll-target="#sec-reference"><span class="header-section-number">5</span> 参照コードと出力</a></li>
+  <li><a href="#sec-checks" id="toc-sec-checks" class="nav-link" data-scroll-target="#sec-checks"><span class="header-section-number">6</span> 検証チェックリスト</a></li>
+  <li><a href="#sec-interpretation" id="toc-sec-interpretation" class="nav-link" data-scroll-target="#sec-interpretation"><span class="header-section-number">7</span> 結果の解釈</a></li>
+  <li><a href="#sec-model-change" id="toc-sec-model-change" class="nav-link" data-scroll-target="#sec-model-change"><span class="header-section-number">8</span> 因子の数が違うモデルとの比較</a></li>
+  <li><a href="#sec-exercises" id="toc-sec-exercises" class="nav-link" data-scroll-target="#sec-exercises"><span class="header-section-number">9</span> 練習問題</a></li>
+  </ul>
+</nav>
+    </div>
+<!-- main -->
+<main class="content" id="quarto-document-content" tabindex="-1">
+
+<header id="title-block-header" class="quarto-title-block default"><nav class="quarto-page-breadcrumbs quarto-title-breadcrumbs d-none d-lg-block" aria-label="パンくずリスト"><ol class="breadcrumb"><li class="breadcrumb-item"><a href="../sem/sem-basics.html">構造方程式モデリング</a></li><li class="breadcrumb-item"><a href="../sem/confirmatory-factor-analysis.html">確認的因子分析</a></li></ol></nav>
+<div class="quarto-title">
+<h1 class="title">確認的因子分析</h1>
+</div>
+
+<div>
+  <div class="description">
+    どの質問がどの因子に表れるかを先に決めて因子分析を行い、そのモデルがデータに当てはまるかを適合度指標で確かめます。lavaanで推定し、因子の数が違うモデルとも比べます。
+  </div>
+</div>
+
+
+<div class="quarto-title-meta">
+
+    
+    <div>
+    <div class="quarto-title-meta-heading">公開</div>
+    <div class="quarto-title-meta-contents">
+      <p class="date">2026-12-15</p>
+    </div>
+  </div>
+  
+    <div>
+    <div class="quarto-title-meta-heading">最終更新</div>
+    <div class="quarto-title-meta-contents">
+      <p class="date-modified">2026-12-17</p>
+    </div>
+  </div>
+    
+  </div>
+  
+
+
+</header>
+
+
+<section id="sec-purpose" class="level2" data-number="1">
+<h2 data-number="1" class="anchored" data-anchor-id="sec-purpose"><span class="header-section-number">1</span> 目的</h2>
+<p><a href="../factor-analysis/exploratory-factor-analysis.html">探索的因子分析</a>では、因子の数を決めずに分析し、15の質問の背後に社会的サポート・ストレス・生活満足度の3つの因子があることを確かめました。<a href="../sem/sem-basics.html">SEMの基礎</a>では、この3つの因子を測定方程式に書き、因子どうしの影響の関係を推定しました。ただし、そのモデルがデータにどの程度当てはまるかは確かめていません。</p>
+<p>このページでは、どの質問がどの因子に表れるかを先に決めて因子分析を行います。このような因子分析を確認的因子分析と呼びます。推定したモデルがデータにどの程度当てはまるかを適合度指標で確かめ、因子の数が違うモデルとも比べます。分析のコードはAIに作ってもらい、自分のPositronで実行して確かめましょう。</p>
+<p>「<a href="#sec-model-change">第<span class="quarto-xref">8</span>節（因子の数が違うモデルとの比較）</a>」までを読んで実行し、「<a href="#sec-exercises">第<span class="quarto-xref">9</span>節（練習問題）</a>」に取り組んでください。練習問題では、SEMの基礎のモデルの適合度も確かめます。</p>
+</section>
+<section id="sec-setup" class="level2" data-number="2">
+<h2 data-number="2" class="anchored" data-anchor-id="sec-setup"><span class="header-section-number">2</span> 準備</h2>
+<div class="callout callout-style-simple callout-note no-icon callout-titled">
+<div class="callout-header d-flex align-content-center">
+<div class="callout-icon-container">
+<i class="callout-icon no-icon"></i>
+</div>
+<div class="callout-title-container flex-fill">
+<span class="screen-reader-only">ノート</span>先に確認する動画
+</div>
+</div>
+<div class="callout-body-container callout-body">
+<p>Moodleで指定された解説動画を確認してください。</p>
+</div>
+</div>
+<section id="調べたいこととデータ" class="level3">
+<h3 class="anchored" data-anchor-id="調べたいこととデータ">調べたいこととデータ</h3>
+<p>ここでは<a href="../data/mock-survey.html">模擬調査データ</a>を使います。成人1,000人が生活や仕事についてのアンケートに答えたと想定した架空のデータで、1行が1人です。本文で使うのは次の15列です。</p>
+<table class="caption-top table">
+<colgroup>
+<col style="width: 33%">
+<col style="width: 33%">
+<col style="width: 33%">
+</colgroup>
+<thead>
+<tr class="header">
+<th>列名</th>
+<th>内容</th>
+<th>値</th>
+</tr>
+</thead>
+<tbody>
+<tr class="odd">
+<td><code>support_1</code>〜<code>support_5</code></td>
+<td>社会的サポート（周囲の人に頼れると感じているか）についての5つの質問</td>
+<td>1〜5の整数</td>
+</tr>
+<tr class="even">
+<td><code>stress_1</code>〜<code>stress_5</code></td>
+<td>ストレス（ストレスをどの程度感じているか）についての5つの質問</td>
+<td>1〜5の整数</td>
+</tr>
+<tr class="odd">
+<td><code>life_satisfaction_1</code>〜<code>life_satisfaction_5</code></td>
+<td>生活満足度（生活に満足しているか）についての5つの質問</td>
+<td>1〜5の整数</td>
+</tr>
+</tbody>
+</table>
+<p>15の質問は探索的因子分析で使ったものと同じです。どの質問にも1（まったくあてはまらない）から5（とてもよくあてはまる）までの5段階で答えています。各尺度の5番は逆転項目（他の質問と意味の向きが逆になっている質問）です。質問文は<a href="../factor-analysis/exploratory-factor-analysis.html">探索的因子分析</a>の準備の表か、コードブックで確認できます。</p>
+<p>知りたいことは次の2つです。</p>
+<ol type="1">
+<li>尺度ごとに1つの因子を置き、各質問は自分の尺度の因子だけに表れるとしたモデルは、データに当てはまるか。</li>
+<li>因子の数を減らしたモデルと比べて、3つの因子を置いたモデルのほうが当てはまりは良いか。</li>
+</ol>
+<div class="callout callout-style-simple callout-note no-icon callout-titled">
+<div class="callout-header d-flex align-content-center">
+<div class="callout-icon-container">
+<i class="callout-icon no-icon"></i>
+</div>
+<div class="callout-title-container flex-fill">
+<span class="screen-reader-only">ノート</span>模擬データについて
+</div>
+</div>
+<div class="callout-body-container callout-body">
+<p>実際の調査の結果ではありません。質問文は授業用に作成したもので、社会的サポートやストレス、生活満足度を適切に測れるかどうかは検証していません。回答の作り方は「<a href="#sec-interpretation">第<span class="quarto-xref">7</span>節（結果の解釈）</a>」の折りたたみで説明します。欠損値はありません。</p>
+</div>
+</div>
+</section>
+<section id="ファイルとrの準備" class="level3">
+<h3 class="anchored" data-anchor-id="ファイルとrの準備">ファイルとRの準備</h3>
+<p>RとPositronの導入、フォルダの開き方やコードの実行方法は、「<a href="../start/positron-setup.html">RとPositronのセットアップ</a>」で確認してください。Positronで授業用フォルダを開き、今回のコードを保存するRスクリプトを用意します。例えば、<code>confirmatory-factor-analysis.R</code> という名前で保存してください。</p>
+<p><a href="../data/mock_survey.csv" download="mock_survey.csv">模擬調査データのCSV</a>をダウンロードし、Positronで開いている授業用フォルダに保存してください。ファイル名は <code>mock_survey.csv</code> です。ほかのページで保存したCSVがこのフォルダにあれば、そのファイルを使えます。<a href="../data/mock_survey_codebook.md" download="mock_survey_codebook.md">コードブック（データの説明書）</a>にはすべての列の説明があります。</p>
+<p><code>readr</code> はCSVの読み込み、<code>dplyr</code> は列の追加に使います。tidyverseを導入済みなら、この2つの追加のインストールは不要です。</p>
+<p>確認的因子分析には、<a href="../sem/sem-basics.html">SEMの基礎</a>と同じ <code>lavaan</code> というパッケージを使います。まだインストールしていない場合は、次のコードを一度だけ実行してください。</p>
+<div class="cell">
+<div class="code-copy-outer-scaffold"><div class="sourceCode cell-code" id="cb1"><pre class="sourceCode r code-with-copy"><code class="sourceCode r"><span id="cb1-1"><a href="#cb1-1" aria-hidden="true" tabindex="-1"></a><span class="fu">install.packages</span>(<span class="st">"lavaan"</span>)</span></code></pre></div><button title="コピー" class="code-copy-button"><i class="bi"></i></button></div>
+</div>
+</section>
+<section id="csvの読み込みと逆転処理" class="level3">
+<h3 class="anchored" data-anchor-id="csvの読み込みと逆転処理">CSVの読み込みと逆転処理</h3>
+<p>まず、CSVを読み込んで <code>survey</code> という名前で保存します。<code>nrow()</code> で1,000人分あることを確認してください。</p>
+<div class="cell">
+<div class="code-copy-outer-scaffold"><div class="sourceCode cell-code" id="cb2"><pre class="sourceCode r code-with-copy"><code class="sourceCode r"><span id="cb2-1"><a href="#cb2-1" aria-hidden="true" tabindex="-1"></a>survey <span class="ot">&lt;-</span> readr<span class="sc">::</span><span class="fu">read_csv</span>(<span class="st">"mock_survey.csv"</span>, <span class="at">show_col_types =</span> <span class="cn">FALSE</span>)</span>
+<span id="cb2-2"><a href="#cb2-2" aria-hidden="true" tabindex="-1"></a><span class="fu">nrow</span>(survey)</span></code></pre></div><button title="コピー" class="code-copy-button"><i class="bi"></i></button></div>
+</div>
+<div class="cell">
+<div class="cell-output cell-output-stdout">
+<pre><code>[1] 1000</code></pre>
+</div>
+</div>
+<p>次に、3つの尺度の5番を逆転処理します。SEMの基礎のページと同じく、6から元の回答を引きます。逆転処理後の3列を加えた表を <code>cfa_data</code> という名前で保存します。</p>
+<div class="cell">
+<div class="code-copy-outer-scaffold"><div class="sourceCode cell-code" id="cb4"><pre class="sourceCode r code-with-copy"><code class="sourceCode r"><span id="cb4-1"><a href="#cb4-1" aria-hidden="true" tabindex="-1"></a>cfa_data <span class="ot">&lt;-</span> survey <span class="sc">|&gt;</span></span>
+<span id="cb4-2"><a href="#cb4-2" aria-hidden="true" tabindex="-1"></a>  dplyr<span class="sc">::</span><span class="fu">mutate</span>(<span class="at">support_5_r =</span> <span class="dv">6</span> <span class="sc">-</span> support_5,</span>
+<span id="cb4-3"><a href="#cb4-3" aria-hidden="true" tabindex="-1"></a>                <span class="at">stress_5_r =</span> <span class="dv">6</span> <span class="sc">-</span> stress_5,</span>
+<span id="cb4-4"><a href="#cb4-4" aria-hidden="true" tabindex="-1"></a>                <span class="at">life_satisfaction_5_r =</span> <span class="dv">6</span> <span class="sc">-</span> life_satisfaction_5)</span></code></pre></div><button title="コピー" class="code-copy-button"><i class="bi"></i></button></div>
+</div>
+<p>社会的サポートの5番で、逆転処理ができたかを確かめます。</p>
+<div class="cell">
+<div class="code-copy-outer-scaffold"><div class="sourceCode cell-code" id="cb5"><pre class="sourceCode r code-with-copy"><code class="sourceCode r"><span id="cb5-1"><a href="#cb5-1" aria-hidden="true" tabindex="-1"></a><span class="fu">table</span>(cfa_data<span class="sc">$</span>support_5, cfa_data<span class="sc">$</span>support_5_r)</span></code></pre></div><button title="コピー" class="code-copy-button"><i class="bi"></i></button></div>
+<div class="cell-output cell-output-stdout">
+<pre><code>   
+      1   2   3   4   5
+  1   0   0   0   0 111
+  2   0   0   0 215   0
+  3   0   0 320   0   0
+  4   0 238   0   0   0
+  5 116   0   0   0   0</code></pre>
+</div>
+</div>
+<p>行が元の回答、列が逆転処理後の値です。元の回答が1の人は逆転処理後に5、2の人は4になっていて、人数が入っているのは右上から左下への斜めの位置だけです。</p>
+</section>
+</section>
+<section id="sec-spec" class="level2" data-number="3">
+<h2 data-number="3" class="anchored" data-anchor-id="sec-spec"><span class="header-section-number">3</span> 分析の仕様を言葉にする</h2>
+<section id="確認的因子分析とは" class="level3">
+<h3 class="anchored" data-anchor-id="確認的因子分析とは">確認的因子分析とは</h3>
+<p>探索的因子分析では、15の質問がどれも3つの因子すべてに表れるとして推定しました。そのうえで因子を回転させ、各質問がどの因子に大きく表れるかを結果から読み取りました。</p>
+<p>確認的因子分析とは、どの質問がどの因子に表れるかを分析する人が先に決め、そのモデルを推定する因子分析です。決めなかった組み合わせの因子負荷量は0に固定します。今回のモデルでは、例えば <code>support_1</code> の因子負荷量を推定するのは社会的サポートの因子だけです。ストレスと生活満足度の因子への因子負荷量は0とします。</p>
+<table class="caption-top table">
+<colgroup>
+<col style="width: 33%">
+<col style="width: 33%">
+<col style="width: 33%">
+</colgroup>
+<thead>
+<tr class="header">
+<th></th>
+<th>探索的因子分析</th>
+<th>確認的因子分析</th>
+</tr>
+</thead>
+<tbody>
+<tr class="odd">
+<td>因子の数</td>
+<td>データを見て決める</td>
+<td>分析の前に決める</td>
+</tr>
+<tr class="even">
+<td>因子負荷量</td>
+<td>すべての質問とすべての因子の組み合わせで推定する</td>
+<td>決めた組み合わせだけ推定し、残りは0に固定する</td>
+</tr>
+<tr class="odd">
+<td>因子の回転</td>
+<td>必要</td>
+<td>不要</td>
+</tr>
+<tr class="even">
+<td>この授業で使う関数</td>
+<td><code>psych::fa()</code></td>
+<td><code>lavaan::cfa()</code></td>
+</tr>
+</tbody>
+</table>
+<p><a href="../sem/sem-basics.html">SEMの基礎</a>の測定方程式は、確認的因子分析のモデルと同じ形です。構造方程式を書かずに測定方程式だけを推定すると、確認的因子分析になります。このとき、因子どうしの間には一方向の矢印を引かず、因子間相関を推定します。</p>
+<p>今回のモデルをパス図に描くと、<a href="#fig-cfa-model" class="quarto-xref">図&nbsp;1</a>のようになります。</p>
+<div class="cell">
+<div class="cell-output-display">
+<div id="fig-cfa-model" class="quarto-float quarto-figure quarto-figure-center anchored" alt="パス図。中央に3つの楕円があり、左が社会的サポート、上がストレス、右が生活満足度。それぞれの楕円からは、その尺度の5つの質問を表す四角形だけへ細い矢印が伸びます。3つの楕円の間は、両端に矢印がある曲線で互いに結ばれています。">
+<figure class="quarto-float quarto-float-fig figure">
+<div aria-describedby="fig-cfa-model-caption-0ceaefa1-69ba-4598-a22c-09a6ac19f8ca">
+<img src="confirmatory-factor-analysis_files/figure-html/fig-cfa-model-1.png" class="img-fluid figure-img" alt="パス図。中央に3つの楕円があり、左が社会的サポート、上がストレス、右が生活満足度。それぞれの楕円からは、その尺度の5つの質問を表す四角形だけへ細い矢印が伸びます。3つの楕円の間は、両端に矢印がある曲線で互いに結ばれています。" width="864">
+</div>
+<figcaption class="quarto-float-caption-bottom quarto-float-caption quarto-float-fig" id="fig-cfa-model-caption-0ceaefa1-69ba-4598-a22c-09a6ac19f8ca">
+図&nbsp;1: 今回のモデルのパス図。細い矢印が因子と質問の関係、因子の間を結ぶ双方向の矢印が因子間相関です。
+</figcaption>
+</figure>
+</div>
+</div>
+</div>
+<p>各因子からは、その尺度の5つの質問だけに矢印が伸びます。矢印のない因子と質問の組み合わせは、因子負荷量を0に固定した組み合わせです。因子の間を結ぶ双方向の矢印は、因子間相関を表します。SEMの基礎の図と同じく、見やすさのために誤差は省いています。</p>
+<p>確認的因子分析では分析の前にモデルを決めるので、どの質問がどの因子に表れるかについての仮説が必要です。仮説は、尺度を作ったときの考え方や先行研究をもとに立てます。</p>
+</section>
+<section id="適合度指標" class="level3">
+<h3 class="anchored" data-anchor-id="適合度指標">適合度指標</h3>
+<p>モデルを決めると、15の質問の回答の分散と質問どうしの共分散がどのような値になるかを計算できます。例えば、<code>support_1</code> と <code>support_2</code> の共分散は、2つの質問の因子負荷量と社会的サポートの因子の分散から決まります。推定では、モデルから計算したこれらの値がデータから計算した値にできるだけ近くなるように、因子負荷量などを決めます。</p>
+<p>15の質問の分散と共分散は、分散15個と共分散105個を合わせて120個あります。今回のモデルで推定する値は33個です。内訳は因子負荷量12個（各因子の1番は1に固定）、誤差の分散15個、因子の分散3個、因子間の共分散3個です。120個の値を33個の値で再現するので、モデルが正しくてもデータの値と完全には一致しません。120から33を引いた87をこのモデルの自由度と呼びます。</p>
+<p>適合度指標とは、モデルから計算した値とデータの値とのずれを数字で表したものです。多くの指標があり、どれにも長所と短所があります。この教材では、解説動画で紹介した次の指標を読みます。</p>
+<table class="caption-top table">
+<colgroup>
+<col style="width: 33%">
+<col style="width: 33%">
+<col style="width: 33%">
+</colgroup>
+<thead>
+<tr class="header">
+<th>指標</th>
+<th>表すもの</th>
+<th>目安</th>
+</tr>
+</thead>
+<tbody>
+<tr class="odd">
+<td>χ²値とその検定</td>
+<td>モデルとデータのずれ。モデルが正しいという帰無仮説を検定する</td>
+<td>p値が0.05以上ならモデルは棄却されない。人数が多いと小さなずれでも有意になる</td>
+</tr>
+<tr class="even">
+<td>CFI・TLI</td>
+<td>15問どうしが無関係とするモデルと比べて、ずれがどれだけ小さくなったか</td>
+<td>0.90以上。0.95以上という厳しい基準もある</td>
+</tr>
+<tr class="odd">
+<td>RMSEA</td>
+<td>自由度1あたりのずれの大きさ</td>
+<td>0.05以下は良い当てはまり、0.10以上は悪い当てはまり</td>
+</tr>
+<tr class="even">
+<td>SRMR</td>
+<td>データの相関とモデルの相関の差の平均的な大きさ</td>
+<td>0.08以下</td>
+</tr>
+<tr class="odd">
+<td>AIC・BIC</td>
+<td>当てはまりの悪さに、推定する値の数に応じた罰則を加えた値</td>
+<td>複数のモデルを比べ、小さいほうを選ぶ。1つのモデルだけでは評価できない</td>
+</tr>
+</tbody>
+</table>
+<p>目安は多くの研究をもとに提案された値です。目安を満たしたからといって、モデルが正しいことが保証されるわけではありません。複数の指標を合わせて読み、考えられる別のモデルとも比べます。</p>
+</section>
+<section id="今回の仕様" class="level3">
+<h3 class="anchored" data-anchor-id="今回の仕様">今回の仕様</h3>
+<table class="caption-top table">
+<colgroup>
+<col style="width: 50%">
+<col style="width: 50%">
+</colgroup>
+<thead>
+<tr class="header">
+<th>項目</th>
+<th>今回の仕様</th>
+</tr>
+</thead>
+<tbody>
+<tr class="odd">
+<td>データ</td>
+<td>逆転処理後の3列を加えた <code>cfa_data</code></td>
+</tr>
+<tr class="even">
+<td>対象</td>
+<td>1,000人全員</td>
+</tr>
+<tr class="odd">
+<td>因子</td>
+<td>社会的サポート（<code>support</code>）・ストレス（<code>stress</code>）・生活満足度（<code>life_satisfaction</code>）</td>
+</tr>
+<tr class="even">
+<td>因子と質問の関係</td>
+<td>各因子をその尺度の1〜4番と逆転処理後の5番の5つの質問で測る。他の因子への因子負荷量は0に固定する</td>
+</tr>
+<tr class="odd">
+<td>因子間相関</td>
+<td>3つの因子の間の相関をすべて推定する</td>
+</tr>
+<tr class="even">
+<td>推定</td>
+<td><code>lavaan::cfa()</code>。推定方法は既定の最尤法</td>
+</tr>
+<tr class="odd">
+<td>数値の出力</td>
+<td>因子負荷量・因子間相関・適合度指標。標準化推定値も表示する</td>
+</tr>
+</tbody>
+</table>
+<p>5段階の回答は、因子分析やSEMの基礎のページと同じく連続的な値とみなして分析します。最尤法は回答が正規分布に従う連続的な値であることを前提にしているので、これは近似です。段階の数が少ないときや回答が一方の端に偏っているときは、因子負荷量や適合度指標がずれることがあります。その場合は、回答を順序のあるカテゴリとして扱う推定方法を使います。</p>
+</section>
+</section>
+<section id="sec-prompt" class="level2" data-number="4">
+<h2 data-number="4" class="anchored" data-anchor-id="sec-prompt"><span class="header-section-number">4</span> AIへの指示例</h2>
+<p>AIには、確認的因子分析のモデルを <code>lavaan</code> の式に書いて推定するコードを作ってもらいます。AIが返したコードは自分のPositronで実行します。AIには変数名や値の範囲などの説明だけを伝え、CSVや個々の回答は渡しません。</p>
+<p>「確認的因子分析をするコードを作ってください」とだけ頼むと、因子の数やどの質問をどの因子に置くかをAIが決めてしまいます。指示には、因子ごとに測る質問を書きます。適合度指標は既定では表示されないので、表示するよう指定します。</p>
+<div class="callout callout-style-simple callout-tip no-icon callout-titled">
+<div class="callout-header d-flex align-content-center">
+<div class="callout-icon-container">
+<i class="callout-icon no-icon"></i>
+</div>
+<div class="callout-title-container flex-fill">
+<span class="screen-reader-only">ヒント</span>AIへの指示例（全文）
+</div>
+</div>
+<div class="callout-body-container callout-body">
+<div class="code-copy-outer-scaffold"><div class="sourceCode" id="cb7"><pre class="sourceCode default prompt code-with-copy"><code class="sourceCode default"><span id="cb7-1"><a href="#cb7-1" aria-hidden="true" tabindex="-1"></a>Rのlavaanで確認的因子分析を行うコードを作ってください。実行は私がPositronで行います。</span>
+<span id="cb7-2"><a href="#cb7-2" aria-hidden="true" tabindex="-1"></a>データフレームcfa_dataは準備済みです。成人1,000人の調査データで、欠損値はありません。</span>
+<span id="cb7-3"><a href="#cb7-3" aria-hidden="true" tabindex="-1"></a>使う列は、社会的サポートについての質問support_1〜support_4とsupport_5_r、ストレスについての質問stress_1〜stress_4とstress_5_r、生活満足度についての質問life_satisfaction_1〜life_satisfaction_4とlife_satisfaction_5_rです。</span>
+<span id="cb7-4"><a href="#cb7-4" aria-hidden="true" tabindex="-1"></a>どの列も1〜5の整数で、_rの付いた列は逆転項目を6から引いて作った列です。</span>
+<span id="cb7-5"><a href="#cb7-5" aria-hidden="true" tabindex="-1"></a>因子は3つです。因子supportを社会的サポートの5列、stressをストレスの5列、life_satisfactionを生活満足度の5列で測ります。各列は自分の尺度の因子にだけ表れるとします。</span>
+<span id="cb7-6"><a href="#cb7-6" aria-hidden="true" tabindex="-1"></a>3つの因子の間の相関は推定してください。</span>
+<span id="cb7-7"><a href="#cb7-7" aria-hidden="true" tabindex="-1"></a>モデルをmodelという名前の文字列にし、lavaan::cfa()で推定して結果をfitに保存してください。推定方法は既定のままにしてください。</span>
+<span id="cb7-8"><a href="#cb7-8" aria-hidden="true" tabindex="-1"></a>lavaan::summary()で結果を表示し、標準化推定値（standardized = TRUE）と適合度指標（fit.measures = TRUE）も表示してください。</span>
+<span id="cb7-9"><a href="#cb7-9" aria-hidden="true" tabindex="-1"></a>cfa_dataを変更せず、列の追加や削除、逆転処理のやり直しはしないでください。</span>
+<span id="cb7-10"><a href="#cb7-10" aria-hidden="true" tabindex="-1"></a>代入は &lt;-、パイプは |&gt; を使い、関数はできるだけパッケージ名を付けてください。</span>
+<span id="cb7-11"><a href="#cb7-11" aria-hidden="true" tabindex="-1"></a>処理ごとに分け、短い説明を添えてください。</span></code></pre></div><button title="コピー" class="code-copy-button"><i class="bi"></i></button></div>
+</div>
+</div>
+<p>返ってきたコードをPositronのスクリプトに貼り、準備コードに続けて実行します。実行後は「<a href="#sec-checks">第<span class="quarto-xref">6</span>節（検証チェックリスト）</a>」と照らし合わせ、必要に応じて下の参照コードも開いてください。エラーが出たら、個人の回答データを含めず、エラーメッセージと該当するコードをAIに伝えて修正を依頼してください。</p>
+</section>
+<section id="sec-reference" class="level2" data-number="5">
+<h2 data-number="5" class="anchored" data-anchor-id="sec-reference"><span class="header-section-number">5</span> 参照コードと出力</h2>
+<p>自分のコードを実行してから開き、結果を照合してください。</p>
+<div class="callout callout-style-simple callout-caution no-icon callout-titled">
+<div class="callout-header d-flex align-content-center collapsed" data-bs-toggle="collapse" data-bs-target=".callout-4-contents" aria-controls="callout-4" aria-expanded="false" aria-label="Toggle callout">
+<div class="callout-icon-container">
+<i class="callout-icon no-icon"></i>
+</div>
+<div class="callout-title-container flex-fill">
+<span class="screen-reader-only">注意</span>参照コードと出力（実行してから開く）
+</div>
+<div class="callout-btn-toggle d-inline-block border-0 py-1 ps-1 pe-0 float-end"><i class="callout-toggle"></i></div>
+</div>
+<div id="callout-4" class="callout-4-contents callout-collapse collapse">
+<div class="callout-body-container callout-body">
+<p>まず、モデルを文字列として書き、<code>model</code> という名前で保存します。書き方は<a href="../sem/sem-basics.html">SEMの基礎</a>の測定方程式と同じです。</p>
+<div class="cell">
+<div class="code-copy-outer-scaffold"><div class="sourceCode cell-code" id="cb8"><pre class="sourceCode r code-with-copy"><code class="sourceCode r"><span id="cb8-1"><a href="#cb8-1" aria-hidden="true" tabindex="-1"></a>model <span class="ot">&lt;-</span> <span class="st">'</span></span>
+<span id="cb8-2"><a href="#cb8-2" aria-hidden="true" tabindex="-1"></a><span class="st">  support =~ support_1 + support_2 + support_3 + support_4 + support_5_r</span></span>
+<span id="cb8-3"><a href="#cb8-3" aria-hidden="true" tabindex="-1"></a><span class="st">  stress =~ stress_1 + stress_2 + stress_3 + stress_4 + stress_5_r</span></span>
+<span id="cb8-4"><a href="#cb8-4" aria-hidden="true" tabindex="-1"></a><span class="st">  life_satisfaction =~ life_satisfaction_1 + life_satisfaction_2 +</span></span>
+<span id="cb8-5"><a href="#cb8-5" aria-hidden="true" tabindex="-1"></a><span class="st">    life_satisfaction_3 + life_satisfaction_4 + life_satisfaction_5_r</span></span>
+<span id="cb8-6"><a href="#cb8-6" aria-hidden="true" tabindex="-1"></a><span class="st">'</span></span></code></pre></div><button title="コピー" class="code-copy-button"><i class="bi"></i></button></div>
+</div>
+<p><code>lavaan::cfa()</code> は確認的因子分析のための関数です。式に書いた因子の間の相関は、指定しなくても推定されます。</p>
+<div class="cell">
+<div class="code-copy-outer-scaffold"><div class="sourceCode cell-code" id="cb9"><pre class="sourceCode r code-with-copy"><code class="sourceCode r"><span id="cb9-1"><a href="#cb9-1" aria-hidden="true" tabindex="-1"></a>fit <span class="ot">&lt;-</span> lavaan<span class="sc">::</span><span class="fu">cfa</span>(model, <span class="at">data =</span> cfa_data)</span></code></pre></div><button title="コピー" class="code-copy-button"><i class="bi"></i></button></div>
+</div>
+<p><code>lavaan::summary()</code> で結果を表示します。<code>fit.measures = TRUE</code> は適合度指標を表示する指定です。</p>
+<div class="cell">
+<div class="code-copy-outer-scaffold"><div class="sourceCode cell-code" id="cb10"><pre class="sourceCode r code-with-copy"><code class="sourceCode r"><span id="cb10-1"><a href="#cb10-1" aria-hidden="true" tabindex="-1"></a>lavaan<span class="sc">::</span><span class="fu">summary</span>(fit, <span class="at">standardized =</span> <span class="cn">TRUE</span>, <span class="at">fit.measures =</span> <span class="cn">TRUE</span>)</span></code></pre></div><button title="コピー" class="code-copy-button"><i class="bi"></i></button></div>
+<div class="cell-output cell-output-stdout">
+<pre><code>lavaan 0.7-4 ended normally after 28 iterations
+
+  Estimator                                         ML
+  Optimization method                           NLMINB
+  Number of model parameters                        33
+
+  Number of observations                          1000
+
+Model Test User Model:
+                                                      
+  Test statistic                               106.190
+  Degrees of freedom                                87
+  P-value (Chi-square)                           0.079
+                                                      
+  Browne's residual (NT model-based) test             
+  Test statistic                               102.641
+  Degrees of freedom                                87
+  P-value (Chi-square)                           0.121
+
+Model Test Baseline Model:
+
+  Test statistic                              6318.881
+  Degrees of freedom                               105
+  P-value                                        0.000
+
+User Model versus Baseline Model:
+
+  Comparative Fit Index (CFI)                    0.997
+  Tucker-Lewis Index (TLI)                       0.996
+
+Loglikelihood and Information Criteria:
+
+  Loglikelihood user model (H0)             -20579.643
+  Loglikelihood unrestricted model (H1)     -20526.548
+                                                      
+  Akaike (AIC)                               41225.286
+  Bayesian (BIC)                             41387.242
+  Sample-size adjusted Bayesian (SABIC)      41282.432
+
+Root Mean Square Error of Approximation:
+
+  RMSEA                                          0.015
+  90 Percent confidence interval - lower         0.000
+  90 Percent confidence interval - upper         0.024
+  P-value H_0: RMSEA &lt;= 0.050                    1.000
+  P-value H_0: RMSEA &gt;= 0.080                    0.000
+
+Standardized Root Mean Square Residual:
+
+  SRMR                                           0.018
+
+Goodness of Fit Index:
+
+  Goodness of Fit Index (GFI)                    0.998
+  90 Percent confidence interval - lower         0.994
+  90 Percent confidence interval - upper         1.000
+
+Parameter Estimates:
+
+  Standard errors                             Standard
+  Information                                 Expected
+  Information saturated (h1) model          Structured
+
+Latent Variables:
+                       Estimate  Std.Err  z-value  P(&gt;|z|)   Std.lv  Std.all
+  support =~                                                                
+    support_1             1.000                               0.845    0.736
+    support_2             0.981    0.047   21.008    0.000    0.829    0.716
+    support_3             0.965    0.048   20.199    0.000    0.815    0.688
+    support_4             1.112    0.047   23.412    0.000    0.939    0.810
+    support_5_r           0.849    0.047   18.075    0.000    0.717    0.615
+  stress =~                                                                 
+    stress_1              1.000                               0.918    0.792
+    stress_2              0.897    0.041   22.050    0.000    0.824    0.703
+    stress_3              0.851    0.041   20.949    0.000    0.781    0.671
+    stress_4              1.021    0.040   25.539    0.000    0.937    0.812
+    stress_5_r            0.735    0.041   17.878    0.000    0.674    0.581
+  life_satisfaction =~                                                      
+    life_stsfctn_1        1.000                               0.940    0.789
+    life_stsfctn_2        0.953    0.039   24.508    0.000    0.895    0.754
+    life_stsfctn_3        0.885    0.040   21.879    0.000    0.832    0.683
+    life_stsfctn_4        1.093    0.040   27.615    0.000    1.027    0.842
+    lf_stsfctn_5_r        0.809    0.039   20.687    0.000    0.761    0.651
+
+Covariances:
+                   Estimate  Std.Err  z-value  P(&gt;|z|)   Std.lv  Std.all
+  support ~~                                                            
+    stress           -0.309    0.033   -9.488    0.000   -0.398   -0.398
+    life_satisfctn    0.426    0.036   11.860    0.000    0.536    0.536
+  stress ~~                                                             
+    life_satisfctn   -0.399    0.037  -10.910    0.000   -0.462   -0.462
+
+Variances:
+                   Estimate  Std.Err  z-value  P(&gt;|z|)   Std.lv  Std.all
+   .support_1         0.604    0.034   17.847    0.000    0.604    0.458
+   .support_2         0.652    0.036   18.351    0.000    0.652    0.487
+   .support_3         0.740    0.039   18.957    0.000    0.740    0.527
+   .support_4         0.463    0.031   15.088    0.000    0.463    0.344
+   .support_5_r       0.846    0.042   20.077    0.000    0.846    0.622
+   .stress_1          0.499    0.031   16.014    0.000    0.499    0.372
+   .stress_2          0.693    0.037   18.743    0.000    0.693    0.505
+   .stress_3          0.743    0.038   19.342    0.000    0.743    0.549
+   .stress_4          0.452    0.030   15.087    0.000    0.452    0.340
+   .stress_5_r        0.892    0.043   20.502    0.000    0.892    0.662
+   .life_stsfctn_1    0.535    0.031   17.237    0.000    0.535    0.377
+   .life_stsfctn_2    0.608    0.033   18.296    0.000    0.608    0.431
+   .life_stsfctn_3    0.790    0.040   19.689    0.000    0.790    0.533
+   .life_stsfctn_4    0.433    0.029   14.832    0.000    0.433    0.291
+   .lf_stsfctn_5_r    0.788    0.039   20.130    0.000    0.788    0.577
+    support           0.714    0.056   12.700    0.000    1.000    1.000
+    stress            0.842    0.060   14.093    0.000    1.000    1.000
+    life_satisfctn    0.884    0.062   14.249    0.000    1.000    1.000</code></pre>
+</div>
+</div>
+<p>出力は次の部分に分かれています。</p>
+<table class="caption-top table">
+<colgroup>
+<col style="width: 50%">
+<col style="width: 50%">
+</colgroup>
+<thead>
+<tr class="header">
+<th>出力の部分</th>
+<th>内容</th>
+</tr>
+</thead>
+<tbody>
+<tr class="odd">
+<td>最初の行から <code>Number of observations</code> まで</td>
+<td>推定が終わったこと・推定方法・推定した値の数・分析人数</td>
+</tr>
+<tr class="even">
+<td><code>Model Test User Model</code></td>
+<td>χ²値とその検定。<code>Browne's residual</code> で始まる行は別の方法による検定で、このページでは使いません</td>
+</tr>
+<tr class="odd">
+<td><code>Model Test Baseline Model</code></td>
+<td>15問どうしが無関係とするモデルのχ²値。CFIとTLIの計算に使われます</td>
+</tr>
+<tr class="even">
+<td><code>User Model versus Baseline Model</code></td>
+<td>CFIとTLI</td>
+</tr>
+<tr class="odd">
+<td><code>Loglikelihood and Information Criteria</code></td>
+<td>対数尤度とAIC・BIC。<code>SABIC</code> はこのページでは使いません</td>
+</tr>
+<tr class="even">
+<td><code>Root Mean Square Error of Approximation</code></td>
+<td>RMSEAとその90%信頼区間</td>
+</tr>
+<tr class="odd">
+<td><code>Standardized Root Mean Square Residual</code></td>
+<td>SRMR</td>
+</tr>
+<tr class="even">
+<td><code>Goodness of Fit Index</code></td>
+<td>GFIという別の指標。このページでは使いません</td>
+</tr>
+<tr class="odd">
+<td><code>Latent Variables</code></td>
+<td>因子負荷量</td>
+</tr>
+<tr class="even">
+<td><code>Covariances</code></td>
+<td>因子間の共分散。<code>Std.all</code> の列が因子間相関</td>
+</tr>
+<tr class="odd">
+<td><code>Variances</code></td>
+<td>誤差の分散と因子の分散</td>
+</tr>
+</tbody>
+</table>
+<p><code>Latent Variables</code> の <code>life_stsfctn_1</code> は <code>life_satisfaction_1</code> のことです。<code>lavaan::summary()</code> は長い変数名を縮めて表示します。</p>
+</div>
+</div>
+</div>
+</section>
+<section id="sec-checks" class="level2" data-number="6">
+<h2 data-number="6" class="anchored" data-anchor-id="sec-checks"><span class="header-section-number">6</span> 検証チェックリスト</h2>
+<div class="callout callout-style-simple callout-important no-icon callout-titled">
+<div class="callout-header d-flex align-content-center">
+<div class="callout-icon-container">
+<i class="callout-icon no-icon"></i>
+</div>
+<div class="callout-title-container flex-fill">
+<span class="screen-reader-only">重要</span>検証チェックリスト
+</div>
+</div>
+<div class="callout-body-container callout-body">
+<ul class="task-list">
+<li><label><input type="checkbox">出力の最初の行は <code>lavaan 0.7-4 ended normally after 28 iterations</code> のように <code>ended normally</code> を含むか（バージョンと反復の回数は違ってもよい）。</label></li>
+<li><label><input type="checkbox"><code>Number of observations</code> は1000、<code>Number of model parameters</code> は33か。</label></li>
+<li><label><input type="checkbox"><code>Latent Variables</code> に <code>support</code>・<code>stress</code>・<code>life_satisfaction</code> の3つがあり、それぞれに5つの質問が並ぶか。5番は <code>_r</code> の付いた列か。</label></li>
+<li><label><input type="checkbox">因子負荷量の <code>Std.all</code> は15問とも約0.58〜0.84の範囲にあるか。</label></li>
+<li><label><input type="checkbox"><code>Covariances</code> の <code>Std.all</code> は <code>support</code> と <code>stress</code> が約−0.398、<code>support</code> と <code>life_satisfctn</code> が約0.536、<code>stress</code> と <code>life_satisfctn</code> が約−0.462か。</label></li>
+<li><label><input type="checkbox"><code>Model Test User Model</code> の <code>Test statistic</code> は約106.190、<code>Degrees of freedom</code> は87、<code>P-value (Chi-square)</code> は約0.079か。</label></li>
+<li><label><input type="checkbox">CFIは約0.997、TLIは約0.996、RMSEAは約0.015、SRMRは約0.018か。</label></li>
+</ul>
+</div>
+</div>
+<p><code>Comparative Fit Index (CFI)</code> などの行がなく、<code>Model Test User Model</code> の後にすぐ <code>Parameter Estimates</code> が続く場合は、<code>fit.measures = TRUE</code> が抜けています。</p>
+<p>ある尺度の5番だけ因子負荷量が負になっている場合は、逆転処理をしていない列を分析しています。モデルの式の列名に <code>_r</code> が付いているかを確かめてください。逆転処理をしていない列を使っても、適合度指標の値は変わりません。適合度指標だけでは気づけないので、因子負荷量の符号も確かめます。</p>
+<p>結果が <code>Length  Class   Mode</code> で始まる3行だけになる場合は、<code>summary(fit)</code> と書いています。<code>lavaan::summary(fit, standardized = TRUE, fit.measures = TRUE)</code> と書くか、スクリプトの最初で <code>library(lavaan)</code> を実行してください。</p>
+<p><code>Std.lv</code> と <code>Std.all</code> の列がない場合は、<code>standardized = TRUE</code> が抜けています。</p>
+<p><code>Latent Variables</code> の各因子の1番の <code>Estimate</code> が1.000になっていない場合は、AIが <code>std.lv = TRUE</code> を加えています。これは1番の因子負荷量を1に固定する代わりに、因子の分散を1に固定する指定です。<code>Std.all</code> と適合度指標の値は変わりませんが、<code>Estimate</code> の値が本文と変わります。本文と照合するため、この指定を外すよう依頼し直してください。</p>
+<p>AIが <code>lavaan::sem()</code> で推定するコードを返すこともあります。測定方程式だけのモデルでは、<code>lavaan::cfa()</code> と同じ結果になります。</p>
+</section>
+<section id="sec-interpretation" class="level2" data-number="7">
+<h2 data-number="7" class="anchored" data-anchor-id="sec-interpretation"><span class="header-section-number">7</span> 結果の解釈</h2>
+<section id="因子負荷量と因子間相関" class="level3">
+<h3 class="anchored" data-anchor-id="因子負荷量と因子間相関">因子負荷量と因子間相関</h3>
+<p><code>Latent Variables</code> の表が因子負荷量です。SEMの基礎と同じく、各因子の1番の <code>Estimate</code> は、因子の単位を決めるために1に固定した値です。因子と質問の関係の強さは <code>Std.all</code> で読みます。</p>
+<p><code>Std.all</code> は15問とも0.58〜0.84で、どの質問にも自分の尺度の因子がはっきり表れています。この値は、探索的因子分析で求めた因子負荷量（0.58〜0.85）とほぼ同じ大きさです。</p>
+<p><code>Covariances</code> の表が因子どうしの関係です。<code>Estimate</code> は因子の分散をそろえていない共分散なので、因子間相関は <code>Std.all</code> で読みます。探索的因子分析の因子間相関と並べると、次のようになります。</p>
+<table class="caption-top table">
+<thead>
+<tr class="header">
+<th>因子の組み合わせ</th>
+<th style="text-align: right;">確認的因子分析</th>
+<th style="text-align: right;">探索的因子分析</th>
+</tr>
+</thead>
+<tbody>
+<tr class="odd">
+<td>社会的サポートとストレス</td>
+<td style="text-align: right;">−0.398</td>
+<td style="text-align: right;">−0.394</td>
+</tr>
+<tr class="even">
+<td>社会的サポートと生活満足度</td>
+<td style="text-align: right;">0.536</td>
+<td style="text-align: right;">0.525</td>
+</tr>
+<tr class="odd">
+<td>ストレスと生活満足度</td>
+<td style="text-align: right;">−0.462</td>
+<td style="text-align: right;">−0.462</td>
+</tr>
+</tbody>
+</table>
+<p>2つの分析の因子間相関はほぼ同じです。確認的因子分析では、他の因子への因子負荷量を0に固定しました。探索的因子分析でも他の因子への因子負荷量は絶対値0.05未満だったので、0に固定しても結果はほとんど変わりませんでした。</p>
+</section>
+<section id="適合度指標の読み方" class="level3">
+<h3 class="anchored" data-anchor-id="適合度指標の読み方">適合度指標の読み方</h3>
+<p>今回のモデルの適合度指標は次のとおりです。</p>
+<table class="caption-top table">
+<thead>
+<tr class="header">
+<th>指標</th>
+<th>値</th>
+<th>目安</th>
+</tr>
+</thead>
+<tbody>
+<tr class="odd">
+<td>χ²値</td>
+<td>106.190（自由度87、p値0.079）</td>
+<td>p値が0.05以上</td>
+</tr>
+<tr class="even">
+<td>CFI</td>
+<td>0.997</td>
+<td>0.90以上（厳しい基準では0.95以上）</td>
+</tr>
+<tr class="odd">
+<td>TLI</td>
+<td>0.996</td>
+<td>0.90以上（厳しい基準では0.95以上）</td>
+</tr>
+<tr class="even">
+<td>RMSEA</td>
+<td>0.015（90%信頼区間0.000〜0.024）</td>
+<td>0.05以下</td>
+</tr>
+<tr class="odd">
+<td>SRMR</td>
+<td>0.018</td>
+<td>0.08以下</td>
+</tr>
+</tbody>
+</table>
+<p>χ²検定のp値は0.079で、5%水準で有意ではありません。モデルとデータのずれは、偶然の範囲を超えるとは言えません。CFI・TLI・RMSEA・SRMRも、すべて目安を満たしています。3つの因子を置いたモデルは、データによく当てはまると言えます。</p>
+<p>ただし、p値が0.05以上でも、モデルが正しいことが示されたわけではありません。χ²検定で分かるのは、ずれが偶然の範囲を超えるかどうかだけです。また、χ²値は人数が多いほど大きくなりやすく、実際の研究では小さなずれでも有意になることがよくあります。そのため、χ²検定だけで判断せず、他の指標も合わせて読みます。</p>
+<p>AIC（41225.286）とBIC（41387.242）は、1つのモデルの値だけでは良し悪しを判断できません。次の節で、因子の数が違うモデルと比べるときに使います。</p>
+<div class="callout callout-style-simple callout-note no-icon callout-titled">
+<div class="callout-header d-flex align-content-center collapsed" data-bs-toggle="collapse" data-bs-target=".callout-6-contents" aria-controls="callout-6" aria-expanded="false" aria-label="Toggle callout">
+<div class="callout-icon-container">
+<i class="callout-icon no-icon"></i>
+</div>
+<div class="callout-title-container flex-fill">
+<span class="screen-reader-only">ノート</span>このデータの作り方と推定値
+</div>
+<div class="callout-btn-toggle d-inline-block border-0 py-1 ps-1 pe-0 float-end"><i class="callout-toggle"></i></div>
+</div>
+<div id="callout-6" class="callout-6-contents callout-collapse collapse">
+<div class="callout-body-container callout-body">
+<p>模擬調査データの回答は、実際に人に尋ねたものではありません。3つの因子を持つモデルに沿って、乱数から作ったものです。15の質問への回答は、それぞれの尺度の因子だけから作りました。他の因子への因子負荷量を0に固定した今回のモデルは、データの作り方と同じ形です。</p>
+<p>回答を作るときに決めた因子負荷量と今回の標準化推定値は次のとおりです。決めた値は3つの尺度で共通です。</p>
+<table class="caption-top table">
+<thead>
+<tr class="header">
+<th>質問</th>
+<th style="text-align: right;">作るときに決めた値</th>
+<th style="text-align: right;">社会的サポート</th>
+<th style="text-align: right;">ストレス</th>
+<th style="text-align: right;">生活満足度</th>
+</tr>
+</thead>
+<tbody>
+<tr class="odd">
+<td>1番</td>
+<td style="text-align: right;">0.80</td>
+<td style="text-align: right;">0.736</td>
+<td style="text-align: right;">0.792</td>
+<td style="text-align: right;">0.789</td>
+</tr>
+<tr class="even">
+<td>2番</td>
+<td style="text-align: right;">0.75</td>
+<td style="text-align: right;">0.716</td>
+<td style="text-align: right;">0.703</td>
+<td style="text-align: right;">0.754</td>
+</tr>
+<tr class="odd">
+<td>3番</td>
+<td style="text-align: right;">0.70</td>
+<td style="text-align: right;">0.688</td>
+<td style="text-align: right;">0.671</td>
+<td style="text-align: right;">0.683</td>
+</tr>
+<tr class="even">
+<td>4番</td>
+<td style="text-align: right;">0.85</td>
+<td style="text-align: right;">0.810</td>
+<td style="text-align: right;">0.812</td>
+<td style="text-align: right;">0.842</td>
+</tr>
+<tr class="odd">
+<td>5番</td>
+<td style="text-align: right;">0.65</td>
+<td style="text-align: right;">0.615</td>
+<td style="text-align: right;">0.581</td>
+<td style="text-align: right;">0.651</td>
+</tr>
+</tbody>
+</table>
+<p>推定値はどれも、決めた値より少し小さくなりました。連続的な値として作った回答を5段階に区切って記録したためです。区切ると回答の細かな違いが失われ、質問どうしの相関が小さくなります。回答を順序のあるカテゴリとして扱う推定方法を使うと、社会的サポートの推定値は0.645〜0.848になり、決めた値に近づきます。</p>
+<p>実際の調査では、作るときに決めた値は分かりません。生成に使ったプログラムは、<a href="../data/mock-survey.html#sec-advanced">模擬調査データ</a>のページの「発展（任意）：模擬データを作り直す」からダウンロードできます。</p>
+</div>
+</div>
+</div>
+</section>
+</section>
+<section id="sec-model-change" class="level2" data-number="8">
+<h2 data-number="8" class="anchored" data-anchor-id="sec-model-change"><span class="header-section-number">8</span> 因子の数が違うモデルとの比較</h2>
+<p>3つの因子を置いたモデルは目安を満たしました。しかし、因子の数が少ないモデルでも同じように当てはまるなら、3つの因子に分ける理由は弱くなります。そこで、因子の数を減らした2つのモデルを推定し、適合度指標を比べます。</p>
+<ol type="1">
+<li>2因子モデル：社会的サポートと生活満足度の10問を1つの因子で測り、ストレスの5問を別の因子で測る。<a href="../factor-analysis/exploratory-factor-analysis.html">探索的因子分析</a>で因子の数を2にしたときに、この2つの尺度の質問が1つの因子にまとまりました。</li>
+<li>1因子モデル：15問すべてを1つの因子で測る。</li>
+</ol>
+<section id="aiへの指示" class="level3">
+<h3 class="anchored" data-anchor-id="aiへの指示">AIへの指示</h3>
+<p><a href="#sec-prompt">第<span class="quarto-xref">4</span>節（AIへの指示例）</a>と同じ会話に続けて、次のように依頼します。3つのモデルの適合度指標を1つの表に並べてもらうと、比べやすくなります。</p>
+<div class="callout callout-style-simple callout-tip no-icon callout-titled">
+<div class="callout-header d-flex align-content-center">
+<div class="callout-icon-container">
+<i class="callout-icon no-icon"></i>
+</div>
+<div class="callout-title-container flex-fill">
+<span class="screen-reader-only">ヒント</span>AIへの指示例（続き）
+</div>
+</div>
+<div class="callout-body-container callout-body">
+<div class="code-copy-outer-scaffold"><div class="sourceCode" id="cb12"><pre class="sourceCode default prompt code-with-copy"><code class="sourceCode default"><span id="cb12-1"><a href="#cb12-1" aria-hidden="true" tabindex="-1"></a>続けて、比較のため2つのモデルを推定してください。</span>
+<span id="cb12-2"><a href="#cb12-2" aria-hidden="true" tabindex="-1"></a>1つ目は2因子のモデルです。社会的サポートと生活満足度の10列を1つの因子support_satisfactionで測り、ストレスの5列を因子stressで測ります。2つの因子の間の相関は推定してください。モデルをmodel_2、結果をfit_2に保存してください。</span>
+<span id="cb12-3"><a href="#cb12-3" aria-hidden="true" tabindex="-1"></a>2つ目は1因子のモデルです。15列すべてを1つの因子generalで測ります。モデルをmodel_1、結果をfit_1に保存してください。</span>
+<span id="cb12-4"><a href="#cb12-4" aria-hidden="true" tabindex="-1"></a>どちらもlavaan::cfa()で、推定方法は既定のままにしてください。</span>
+<span id="cb12-5"><a href="#cb12-5" aria-hidden="true" tabindex="-1"></a>最後に、fit、fit_2、fit_1の適合度指標を比べる表を作ってください。lavaan::fitMeasures()でchisq、df、pvalue、cfi、tli、rmsea、srmr、aic、bicを取り出し、3つのモデルを行に並べて小数第3位まで表示してください。</span></code></pre></div><button title="コピー" class="code-copy-button"><i class="bi"></i></button></div>
+</div>
+</div>
+<div class="callout callout-style-simple callout-caution no-icon callout-titled">
+<div class="callout-header d-flex align-content-center collapsed" data-bs-toggle="collapse" data-bs-target=".callout-8-contents" aria-controls="callout-8" aria-expanded="false" aria-label="Toggle callout">
+<div class="callout-icon-container">
+<i class="callout-icon no-icon"></i>
+</div>
+<div class="callout-title-container flex-fill">
+<span class="screen-reader-only">注意</span>参照コードと出力（実行してから開く）
+</div>
+<div class="callout-btn-toggle d-inline-block border-0 py-1 ps-1 pe-0 float-end"><i class="callout-toggle"></i></div>
+</div>
+<div id="callout-8" class="callout-8-contents callout-collapse collapse">
+<div class="callout-body-container callout-body">
+<p>2因子モデルでは、社会的サポートと生活満足度の10問を1つの因子 <code>support_satisfaction</code> で測ります。</p>
+<div class="cell">
+<div class="code-copy-outer-scaffold"><div class="sourceCode cell-code" id="cb13"><pre class="sourceCode r code-with-copy"><code class="sourceCode r"><span id="cb13-1"><a href="#cb13-1" aria-hidden="true" tabindex="-1"></a>model_2 <span class="ot">&lt;-</span> <span class="st">'</span></span>
+<span id="cb13-2"><a href="#cb13-2" aria-hidden="true" tabindex="-1"></a><span class="st">  support_satisfaction =~ support_1 + support_2 + support_3 + support_4 +</span></span>
+<span id="cb13-3"><a href="#cb13-3" aria-hidden="true" tabindex="-1"></a><span class="st">    support_5_r + life_satisfaction_1 + life_satisfaction_2 +</span></span>
+<span id="cb13-4"><a href="#cb13-4" aria-hidden="true" tabindex="-1"></a><span class="st">    life_satisfaction_3 + life_satisfaction_4 + life_satisfaction_5_r</span></span>
+<span id="cb13-5"><a href="#cb13-5" aria-hidden="true" tabindex="-1"></a><span class="st">  stress =~ stress_1 + stress_2 + stress_3 + stress_4 + stress_5_r</span></span>
+<span id="cb13-6"><a href="#cb13-6" aria-hidden="true" tabindex="-1"></a><span class="st">'</span></span>
+<span id="cb13-7"><a href="#cb13-7" aria-hidden="true" tabindex="-1"></a>fit_2 <span class="ot">&lt;-</span> lavaan<span class="sc">::</span><span class="fu">cfa</span>(model_2, <span class="at">data =</span> cfa_data)</span></code></pre></div><button title="コピー" class="code-copy-button"><i class="bi"></i></button></div>
+</div>
+<p>1因子モデルでは、15問すべてを1つの因子 <code>general</code> で測ります。</p>
+<div class="cell">
+<div class="code-copy-outer-scaffold"><div class="sourceCode cell-code" id="cb14"><pre class="sourceCode r code-with-copy"><code class="sourceCode r"><span id="cb14-1"><a href="#cb14-1" aria-hidden="true" tabindex="-1"></a>model_1 <span class="ot">&lt;-</span> <span class="st">'</span></span>
+<span id="cb14-2"><a href="#cb14-2" aria-hidden="true" tabindex="-1"></a><span class="st">  general =~ support_1 + support_2 + support_3 + support_4 + support_5_r +</span></span>
+<span id="cb14-3"><a href="#cb14-3" aria-hidden="true" tabindex="-1"></a><span class="st">    stress_1 + stress_2 + stress_3 + stress_4 + stress_5_r +</span></span>
+<span id="cb14-4"><a href="#cb14-4" aria-hidden="true" tabindex="-1"></a><span class="st">    life_satisfaction_1 + life_satisfaction_2 + life_satisfaction_3 +</span></span>
+<span id="cb14-5"><a href="#cb14-5" aria-hidden="true" tabindex="-1"></a><span class="st">    life_satisfaction_4 + life_satisfaction_5_r</span></span>
+<span id="cb14-6"><a href="#cb14-6" aria-hidden="true" tabindex="-1"></a><span class="st">'</span></span>
+<span id="cb14-7"><a href="#cb14-7" aria-hidden="true" tabindex="-1"></a>fit_1 <span class="ot">&lt;-</span> lavaan<span class="sc">::</span><span class="fu">cfa</span>(model_1, <span class="at">data =</span> cfa_data)</span></code></pre></div><button title="コピー" class="code-copy-button"><i class="bi"></i></button></div>
+</div>
+<p><code>lavaan::fitMeasures()</code> は、推定結果から適合度指標を取り出す関数です。2つ目に、取り出す指標の名前を指定します。3つのモデルの値を <code>rbind()</code> で行に並べ、<code>round()</code> で小数第3位までに丸めます。</p>
+<div class="cell">
+<div class="code-copy-outer-scaffold"><div class="sourceCode cell-code" id="cb15"><pre class="sourceCode r code-with-copy"><code class="sourceCode r"><span id="cb15-1"><a href="#cb15-1" aria-hidden="true" tabindex="-1"></a>fit_indices <span class="ot">&lt;-</span> <span class="fu">c</span>(<span class="st">"chisq"</span>, <span class="st">"df"</span>, <span class="st">"pvalue"</span>, <span class="st">"cfi"</span>, <span class="st">"tli"</span>, <span class="st">"rmsea"</span>, <span class="st">"srmr"</span>,</span>
+<span id="cb15-2"><a href="#cb15-2" aria-hidden="true" tabindex="-1"></a>                 <span class="st">"aic"</span>, <span class="st">"bic"</span>)</span>
+<span id="cb15-3"><a href="#cb15-3" aria-hidden="true" tabindex="-1"></a>fit_table <span class="ot">&lt;-</span> <span class="fu">rbind</span>(<span class="at">three =</span> lavaan<span class="sc">::</span><span class="fu">fitMeasures</span>(fit, fit_indices),</span>
+<span id="cb15-4"><a href="#cb15-4" aria-hidden="true" tabindex="-1"></a>                   <span class="at">two =</span> lavaan<span class="sc">::</span><span class="fu">fitMeasures</span>(fit_2, fit_indices),</span>
+<span id="cb15-5"><a href="#cb15-5" aria-hidden="true" tabindex="-1"></a>                   <span class="at">one =</span> lavaan<span class="sc">::</span><span class="fu">fitMeasures</span>(fit_1, fit_indices))</span>
+<span id="cb15-6"><a href="#cb15-6" aria-hidden="true" tabindex="-1"></a><span class="fu">round</span>(fit_table, <span class="dv">3</span>)</span></code></pre></div><button title="コピー" class="code-copy-button"><i class="bi"></i></button></div>
+<div class="cell-output cell-output-stdout">
+<pre><code>         chisq df pvalue   cfi   tli rmsea  srmr      aic      bic
+three  106.190 87  0.079 0.997 0.996 0.015 0.018 41225.29 41387.24
+two   1176.174 89  0.000 0.825 0.794 0.111 0.081 42291.27 42443.41
+one   2374.212 90  0.000 0.632 0.571 0.159 0.121 43487.31 43634.54</code></pre>
+</div>
+</div>
+<p>行の名前の <code>three</code>・<code>two</code>・<code>one</code> は、それぞれ3因子・2因子・1因子のモデルです。</p>
+</div>
+</div>
+</div>
+<div class="callout callout-style-simple callout-important no-icon callout-titled">
+<div class="callout-header d-flex align-content-center">
+<div class="callout-icon-container">
+<i class="callout-icon no-icon"></i>
+</div>
+<div class="callout-title-container flex-fill">
+<span class="screen-reader-only">重要</span>検証チェックリスト
+</div>
+</div>
+<div class="callout-body-container callout-body">
+<ul class="task-list">
+<li><label><input type="checkbox">表の <code>df</code> は、上から87・89・90か。</label></li>
+<li><label><input type="checkbox">表の <code>chisq</code> は、上から約106.190・1176.174・2374.212か。</label></li>
+<li><label><input type="checkbox">表の <code>cfi</code> は、上から約0.997・0.825・0.632か。</label></li>
+</ul>
+</div>
+</div>
+<p><code>df</code> が違う場合は、モデルの式で因子に割り当てた質問を確かめてください。2因子モデルの <code>df</code> が90になる場合は、2つの因子の間の相関を0に固定しています。</p>
+</section>
+<section id="比較の結果" class="level3">
+<h3 class="anchored" data-anchor-id="比較の結果">比較の結果</h3>
+<p>3つのモデルの適合度指標を並べると、次のようになります。</p>
+<table class="caption-top table">
+<colgroup>
+<col style="width: 10%">
+<col style="width: 10%">
+<col style="width: 13%">
+<col style="width: 13%">
+<col style="width: 13%">
+<col style="width: 13%">
+<col style="width: 13%">
+<col style="width: 13%">
+</colgroup>
+<thead>
+<tr class="header">
+<th>モデル</th>
+<th>χ²値（自由度）</th>
+<th style="text-align: right;">CFI</th>
+<th style="text-align: right;">TLI</th>
+<th style="text-align: right;">RMSEA</th>
+<th style="text-align: right;">SRMR</th>
+<th style="text-align: right;">AIC</th>
+<th style="text-align: right;">BIC</th>
+</tr>
+</thead>
+<tbody>
+<tr class="odd">
+<td>3因子</td>
+<td>106.190（87）</td>
+<td style="text-align: right;">0.997</td>
+<td style="text-align: right;">0.996</td>
+<td style="text-align: right;">0.015</td>
+<td style="text-align: right;">0.018</td>
+<td style="text-align: right;">41225.3</td>
+<td style="text-align: right;">41387.2</td>
+</tr>
+<tr class="even">
+<td>2因子</td>
+<td>1176.174（89）</td>
+<td style="text-align: right;">0.825</td>
+<td style="text-align: right;">0.794</td>
+<td style="text-align: right;">0.111</td>
+<td style="text-align: right;">0.081</td>
+<td style="text-align: right;">42291.3</td>
+<td style="text-align: right;">42443.4</td>
+</tr>
+<tr class="odd">
+<td>1因子</td>
+<td>2374.212（90）</td>
+<td style="text-align: right;">0.632</td>
+<td style="text-align: right;">0.571</td>
+<td style="text-align: right;">0.159</td>
+<td style="text-align: right;">0.121</td>
+<td style="text-align: right;">43487.3</td>
+<td style="text-align: right;">43634.5</td>
+</tr>
+</tbody>
+</table>
+<p>2因子モデルと1因子モデルは、χ²検定のp値がどちらも0.001未満です。CFIとTLIは0.90を下回り、RMSEAは0.10を超えています。SRMRも0.08を超えており、どちらのモデルも目安を満たしません。AICとBICは、3因子モデルが最も小さくなりました。</p>
+<p>2因子モデルでは、社会的サポートの質問と生活満足度の質問の相関も、同じ1つの因子から生じると考えます。因子が1つなら、尺度の中の質問どうしの相関と尺度の間の質問の相関は、同じくらいの大きさになるはずです。しかし実際のデータでは、尺度の間の相関（0.21〜0.38）は尺度の中の相関（0.40〜0.67）より小さくなっています。1つの因子ではこの違いを再現できません。</p>
+<p>探索的因子分析では、平行分析などの基準とまとまった質問の内容から、因子の数を3と決めました。確認的因子分析でも、3因子のモデルだけが目安を満たし、AICとBICも最も小さくなりました。2つの分析の結果は一致しています。</p>
+</section>
+<section id="この結果から言えないこと" class="level3">
+<h3 class="anchored" data-anchor-id="この結果から言えないこと">この結果から言えないこと</h3>
+<p>今回は、探索的因子分析で見つけた構造を同じデータの確認的因子分析で確かめました。同じデータで探した構造は、そのデータに当てはまりやすくなります。実際の研究では、構造を探したデータとは別のデータで確認的因子分析を行います。</p>
+<p>比べたのは3つのモデルだけです。3因子モデルが目安を満たしても、同じように当てはまる別のモデルがないとは言えません。目安を満たすことと正しいモデルであることの違いは、「<a href="#sec-exercises">第<span class="quarto-xref">9</span>節（練習問題）</a>」の問1で確かめます。</p>
+<p>本文の分析はここまでです。続いて、「<a href="#sec-exercises">第<span class="quarto-xref">9</span>節（練習問題）</a>」に取り組んでください。</p>
+</section>
+</section>
+<section id="sec-exercises" class="level2" data-number="9">
+<h2 data-number="9" class="anchored" data-anchor-id="sec-exercises"><span class="header-section-number">9</span> 練習問題</h2>
+<section id="問1semの基礎のモデルの適合度を確かめる" class="level3">
+<h3 class="anchored" data-anchor-id="問1semの基礎のモデルの適合度を確かめる">問1：SEMの基礎のモデルの適合度を確かめる</h3>
+<p><a href="../sem/sem-basics.html">SEMの基礎</a>では、モデルの適合度を確かめていませんでした。そのモデルと矢印を1本除いたモデルを推定し、適合度を比べます。</p>
+<ul>
+<li>モデルA：SEMの基礎の本文と同じモデル。</li>
+<li>モデルB：モデルAから、社会的サポートから生活満足度への矢印（<code>c</code>）を除いたモデル。生活満足度の構造方程式は <code>life_satisfaction ~ stress + age</code> になる。</li>
+</ul>
+<p>データは本文と同じ <code>cfa_data</code> を使います。<code>cfa_data</code> には年齢 <code>age</code> の列も入っています。構造方程式を含むモデルなので、<code>lavaan::sem()</code> で推定してください。SEMの基礎の「<a href="../sem/sem-basics.html#sec-prompt">AIへの指示例</a>」とこのページの「<a href="#sec-model-change">第<span class="quarto-xref">8</span>節（因子の数が違うモデルとの比較）</a>」の指示を参考に、AIにコードを依頼してください。推定した結果は <code>fit_a</code> と <code>fit_b</code> に保存します。</p>
+<p>モデルBは、モデルAの矢印の係数を0に固定したモデルと同じです。このような2つのモデルは、χ²値の差を検定して比べられます。この検定は、<code>lavaan::lavTestLRT()</code> に2つの推定結果を指定して行います。</p>
+<div class="code-copy-outer-scaffold"><div class="sourceCode" id="cb17"><pre class="sourceCode r code-with-copy"><code class="sourceCode r"><span id="cb17-1"><a href="#cb17-1" aria-hidden="true" tabindex="-1"></a>lavaan<span class="sc">::</span><span class="fu">lavTestLRT</span>(fit_a, fit_b)</span></code></pre></div><button title="コピー" class="code-copy-button"><i class="bi"></i></button></div>
+<p>適合度指標と検定の結果を表示し、次の3点を説明してください。</p>
+<ol type="1">
+<li>モデルAとモデルBは、それぞれ適合度指標の目安を満たしているでしょうか。</li>
+<li>χ²値の差の検定とAIC・BICでは、どちらのモデルの当てはまりが良いと言えるでしょうか。</li>
+<li>このデータは、社会的サポートから生活満足度への矢印がある仕組みで作りました（SEMの基礎の「このデータの作り方と推定値」）。1と2の結果から、適合度指標の目安を満たすことについて何が言えるでしょうか。</li>
+</ol>
+</section>
+<section id="問2結果を説明する" class="level3">
+<h3 class="anchored" data-anchor-id="問2結果を説明する">問2：結果を説明する</h3>
+<p>本文の結果を見た友人が、次のように言ったとします。1因子モデルの因子負荷量は、<code>lavaan::summary(fit_1, standardized = TRUE)</code> で確かめられます。</p>
+<blockquote class="blockquote">
+<p>3因子モデルはχ²検定のp値が0.079で、有意にならなかった。だから、3因子モデルが正しいことが証明されたね。それに、1因子モデルでも因子負荷量はすべて有意だから、1因子モデルでも十分に当てはまっているね。</p>
+</blockquote>
+<p>この2つの文は、それぞれどこが本文の結果と合わないでしょうか。本文の数値を使って3〜4文で説明してください。</p>
+</section>
+<section id="exercise-check-code" class="level3">
+<h3 class="anchored" data-anchor-id="exercise-check-code">問3：動くコードが指示どおりかを確かめる</h3>
+<p><a href="#sec-prompt">第<span class="quarto-xref">4</span>節（AIへの指示例）</a>の指示を送ったところ、推定の部分が次のようになったコードが返ってきたとします。モデルの式は本文と同じです。</p>
+<div class="code-copy-outer-scaffold"><div class="sourceCode" id="cb18"><pre class="sourceCode r code-with-copy"><code class="sourceCode r"><span id="cb18-1"><a href="#cb18-1" aria-hidden="true" tabindex="-1"></a>fit <span class="ot">&lt;-</span> lavaan<span class="sc">::</span><span class="fu">cfa</span>(model, <span class="at">data =</span> cfa_data, <span class="at">orthogonal =</span> <span class="cn">TRUE</span>)</span>
+<span id="cb18-2"><a href="#cb18-2" aria-hidden="true" tabindex="-1"></a>lavaan<span class="sc">::</span><span class="fu">summary</span>(fit, <span class="at">standardized =</span> <span class="cn">TRUE</span>, <span class="at">fit.measures =</span> <span class="cn">TRUE</span>)</span></code></pre></div><button title="コピー" class="code-copy-button"><i class="bi"></i></button></div>
+<p>エラーなく実行でき、因子負荷量の <code>Std.all</code> は本文と同じく約0.58〜0.84の範囲にあります。このコードは指示とどこが違うでしょうか。出力のどこを見れば気づけるかも答えてください。</p>
+<div class="callout callout-style-simple callout-note no-icon callout-titled">
+<div class="callout-header d-flex align-content-center collapsed" data-bs-toggle="collapse" data-bs-target=".callout-10-contents" aria-controls="callout-10" aria-expanded="false" aria-label="Toggle callout">
+<div class="callout-icon-container">
+<i class="callout-icon no-icon"></i>
+</div>
+<div class="callout-title-container flex-fill">
+<span class="screen-reader-only">ノート</span>解答と確認のポイント（自分で解いてから開く）
+</div>
+<div class="callout-btn-toggle d-inline-block border-0 py-1 ps-1 pe-0 float-end"><i class="callout-toggle"></i></div>
+</div>
+<div id="callout-10" class="callout-10-contents callout-collapse collapse">
+<div class="callout-body-container callout-body">
+<section id="問1" class="level4">
+<h4 class="anchored" data-anchor-id="問1">問1</h4>
+<p>モデルAはSEMの基礎の本文と同じ式です。間接効果と総合効果の定義は適合度に影響しないので、ここでは省いています。</p>
+<div class="cell">
+<div class="code-copy-outer-scaffold"><div class="sourceCode cell-code" id="cb19"><pre class="sourceCode r code-with-copy"><code class="sourceCode r"><span id="cb19-1"><a href="#cb19-1" aria-hidden="true" tabindex="-1"></a>model_a <span class="ot">&lt;-</span> <span class="st">'</span></span>
+<span id="cb19-2"><a href="#cb19-2" aria-hidden="true" tabindex="-1"></a><span class="st">  support =~ support_1 + support_2 + support_3 + support_4 + support_5_r</span></span>
+<span id="cb19-3"><a href="#cb19-3" aria-hidden="true" tabindex="-1"></a><span class="st">  stress =~ stress_1 + stress_2 + stress_3 + stress_4 + stress_5_r</span></span>
+<span id="cb19-4"><a href="#cb19-4" aria-hidden="true" tabindex="-1"></a><span class="st">  life_satisfaction =~ life_satisfaction_1 + life_satisfaction_2 +</span></span>
+<span id="cb19-5"><a href="#cb19-5" aria-hidden="true" tabindex="-1"></a><span class="st">    life_satisfaction_3 + life_satisfaction_4 + life_satisfaction_5_r</span></span>
+<span id="cb19-6"><a href="#cb19-6" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb19-7"><a href="#cb19-7" aria-hidden="true" tabindex="-1"></a><span class="st">  support ~ age</span></span>
+<span id="cb19-8"><a href="#cb19-8" aria-hidden="true" tabindex="-1"></a><span class="st">  stress ~ support</span></span>
+<span id="cb19-9"><a href="#cb19-9" aria-hidden="true" tabindex="-1"></a><span class="st">  life_satisfaction ~ support + stress + age</span></span>
+<span id="cb19-10"><a href="#cb19-10" aria-hidden="true" tabindex="-1"></a><span class="st">'</span></span>
+<span id="cb19-11"><a href="#cb19-11" aria-hidden="true" tabindex="-1"></a>fit_a <span class="ot">&lt;-</span> lavaan<span class="sc">::</span><span class="fu">sem</span>(model_a, <span class="at">data =</span> cfa_data)</span></code></pre></div><button title="コピー" class="code-copy-button"><i class="bi"></i></button></div>
+</div>
+<p>モデルBは、生活満足度の構造方程式から <code>support</code> を除きます。</p>
+<div class="cell">
+<div class="code-copy-outer-scaffold"><div class="sourceCode cell-code" id="cb20"><pre class="sourceCode r code-with-copy"><code class="sourceCode r"><span id="cb20-1"><a href="#cb20-1" aria-hidden="true" tabindex="-1"></a>model_b <span class="ot">&lt;-</span> <span class="st">'</span></span>
+<span id="cb20-2"><a href="#cb20-2" aria-hidden="true" tabindex="-1"></a><span class="st">  support =~ support_1 + support_2 + support_3 + support_4 + support_5_r</span></span>
+<span id="cb20-3"><a href="#cb20-3" aria-hidden="true" tabindex="-1"></a><span class="st">  stress =~ stress_1 + stress_2 + stress_3 + stress_4 + stress_5_r</span></span>
+<span id="cb20-4"><a href="#cb20-4" aria-hidden="true" tabindex="-1"></a><span class="st">  life_satisfaction =~ life_satisfaction_1 + life_satisfaction_2 +</span></span>
+<span id="cb20-5"><a href="#cb20-5" aria-hidden="true" tabindex="-1"></a><span class="st">    life_satisfaction_3 + life_satisfaction_4 + life_satisfaction_5_r</span></span>
+<span id="cb20-6"><a href="#cb20-6" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb20-7"><a href="#cb20-7" aria-hidden="true" tabindex="-1"></a><span class="st">  support ~ age</span></span>
+<span id="cb20-8"><a href="#cb20-8" aria-hidden="true" tabindex="-1"></a><span class="st">  stress ~ support</span></span>
+<span id="cb20-9"><a href="#cb20-9" aria-hidden="true" tabindex="-1"></a><span class="st">  life_satisfaction ~ stress + age</span></span>
+<span id="cb20-10"><a href="#cb20-10" aria-hidden="true" tabindex="-1"></a><span class="st">'</span></span>
+<span id="cb20-11"><a href="#cb20-11" aria-hidden="true" tabindex="-1"></a>fit_b <span class="ot">&lt;-</span> lavaan<span class="sc">::</span><span class="fu">sem</span>(model_b, <span class="at">data =</span> cfa_data)</span></code></pre></div><button title="コピー" class="code-copy-button"><i class="bi"></i></button></div>
+</div>
+<p>本文と同じ <code>fit_indices</code> を使い、2つのモデルの適合度指標を取り出して並べます。</p>
+<div class="cell">
+<div class="code-copy-outer-scaffold"><div class="sourceCode cell-code" id="cb21"><pre class="sourceCode r code-with-copy"><code class="sourceCode r"><span id="cb21-1"><a href="#cb21-1" aria-hidden="true" tabindex="-1"></a><span class="fu">round</span>(<span class="fu">rbind</span>(<span class="at">model_a =</span> lavaan<span class="sc">::</span><span class="fu">fitMeasures</span>(fit_a, fit_indices),</span>
+<span id="cb21-2"><a href="#cb21-2" aria-hidden="true" tabindex="-1"></a>            <span class="at">model_b =</span> lavaan<span class="sc">::</span><span class="fu">fitMeasures</span>(fit_b, fit_indices)), <span class="dv">3</span>)</span></code></pre></div><button title="コピー" class="code-copy-button"><i class="bi"></i></button></div>
+<div class="cell-output cell-output-stdout">
+<pre><code>          chisq  df pvalue   cfi   tli rmsea  srmr      aic      bic
+model_a 116.997 100  0.118 0.997 0.997 0.013 0.018 40995.57 41167.34
+model_b 191.943 101  0.000 0.986 0.983 0.030 0.053 41068.51 41235.38</code></pre>
+</div>
+</div>
+<div class="cell">
+<div class="code-copy-outer-scaffold"><div class="sourceCode cell-code" id="cb23"><pre class="sourceCode r code-with-copy"><code class="sourceCode r"><span id="cb23-1"><a href="#cb23-1" aria-hidden="true" tabindex="-1"></a>lavaan<span class="sc">::</span><span class="fu">lavTestLRT</span>(fit_a, fit_b)</span></code></pre></div><button title="コピー" class="code-copy-button"><i class="bi"></i></button></div>
+<div class="cell-output cell-output-stdout">
+<pre><code>
+Chi-Squared Difference Test
+
+       Df   AIC   BIC  Chisq Chisq diff   RMSEA Df diff Pr(&gt;Chisq)    
+fit_a 100 40996 41167 117.00                                          
+fit_b 101 41069 41235 191.94     74.947 0.27193       1  &lt; 2.2e-16 ***
+---
+Signif. codes:  0 '***' 0.001 '**' 0.01 '*' 0.05 '.' 0.1 ' ' 1</code></pre>
+</div>
+</div>
+<p><code>Chisq diff</code> がχ²値の差、<code>Df diff</code> が自由度の差、<code>Pr(&gt;Chisq)</code> がp値です。<code>RMSEA</code> の列はχ²値の差から求めた値で、この問では使いません。</p>
+<p>1つ目の説明の例：モデルAのχ²値は116.997（自由度100、p値0.118）です。CFIは0.997、TLIは0.997、RMSEAは0.013、SRMRは0.018です。すべての指標が目安を満たしています。モデルBは、χ²値が191.943（自由度101）で、p値は0.001未満です。一方で、CFIは0.986、TLIは0.983、RMSEAは0.030、SRMRは0.053です。χ²検定以外の4つの指標は目安を満たしています。</p>
+<p>2つ目の説明の例：χ²値の差は74.947（自由度1）で、p値は0.001未満です。矢印を除くと、モデルとデータのずれが有意に大きくなります。AICはモデルAが40995.6、モデルBが41068.5です。BICはモデルAが41167.3、モデルBが41235.4です。どちらもモデルAのほうが小さく、モデルAのほうが当てはまりが良いと言えます。</p>
+<p>3つ目の説明の例：このデータは社会的サポートから生活満足度への矢印がある仕組みで作ったので、矢印を除いたモデルBは正しいモデルではありません。それでも、CFI・TLI・RMSEA・SRMRは目安を満たしました。適合度指標の目安を満たしても、モデルが正しいとは限りません。矢印があるかどうかは、矢印のあるモデルとないモデルを比べると分かります。</p>
+<p>モデルBの指標が目安を満たしたのは、モデルの多くの部分が15問と因子の関係を表す測定方程式だからです。構造方程式の矢印が1本違っても、モデル全体のずれを表す指標は大きくは変わりませんでした。解説動画でも、適合度指標は構造モデルの検証には必ずしも適していないと説明しています。構造方程式の矢印があるかどうかは、2つ目の説明の例のように、矢印のあるモデルとないモデルのχ²値の差を検定して確かめます。</p>
+</section>
+<section id="問2" class="level4">
+<h4 class="anchored" data-anchor-id="問2">問2</h4>
+<p>1つ目の文は、χ²検定で分かることを取り違えています。p値が0.05以上でも、ずれが偶然の範囲を超えるとは言えないだけで、モデルが正しいことは証明されません。同じように当てはまる別のモデルがある可能性も残ります。</p>
+<p>2つ目の文は、因子負荷量の検定とモデルの当てはまりを取り違えています。1因子モデルの因子負荷量はすべてp値が0.001未満で、<code>Std.all</code> は絶対値で0.40〜0.74です。しかし、CFIは0.632、RMSEAは0.159、SRMRは0.121です。どれも目安を大きく外れています。</p>
+<p>説明の例：3因子モデルのχ²検定のp値0.079は、ずれが偶然の範囲を超えるとは言えないことを示すだけで、モデルが正しいことの証明にはなりません。1因子モデルの因子負荷量はすべて有意ですが、これは因子負荷量が0でないことを示すだけです。1因子モデルのCFIは0.632、RMSEAは0.159、SRMRは0.121です。どれも目安を満たしません。15問の相関をうまく再現できておらず、十分に当てはまっているとは言えません。</p>
+</section>
+<section id="問3" class="level4">
+<h4 class="anchored" data-anchor-id="問3">問3</h4>
+<p>指示と違うのは <code>orthogonal = TRUE</code> が加わっている点です。これは因子間相関をすべて0に固定する指定です。指示では、3つの因子の間の相関を推定するよう依頼しました。</p>
+<div class="cell">
+<div class="code-copy-outer-scaffold"><div class="sourceCode cell-code" id="cb25"><pre class="sourceCode r code-with-copy"><code class="sourceCode r"><span id="cb25-1"><a href="#cb25-1" aria-hidden="true" tabindex="-1"></a>fit_orthogonal <span class="ot">&lt;-</span> lavaan<span class="sc">::</span><span class="fu">cfa</span>(model, <span class="at">data =</span> cfa_data, <span class="at">orthogonal =</span> <span class="cn">TRUE</span>)</span>
+<span id="cb25-2"><a href="#cb25-2" aria-hidden="true" tabindex="-1"></a><span class="fu">round</span>(lavaan<span class="sc">::</span><span class="fu">fitMeasures</span>(fit_orthogonal, <span class="fu">c</span>(<span class="st">"npar"</span>, fit_indices)), <span class="dv">3</span>)</span></code></pre></div><button title="コピー" class="code-copy-button"><i class="bi"></i></button></div>
+<div class="cell-output cell-output-stdout">
+<pre><code>     npar     chisq        df    pvalue       cfi       tli     rmsea      srmr 
+   30.000   557.493    90.000     0.000     0.925     0.912     0.072     0.198 
+      aic       bic 
+41670.589 41817.822 </code></pre>
+</div>
+</div>
+<p><code>npar</code> は推定した値の数です。</p>
+<p>気づける箇所は3つあります。1つ目は <code>Covariances</code> の表です。<code>Estimate</code> と <code>Std.all</code> はすべて0.000で、標準誤差やp値は表示されません。推定した値ではなく、0に固定した値だからです。2つ目は、<code>Number of model parameters</code> が本文の33より3つ少ない30になり、<code>Degrees of freedom</code> が87から90に増えていることです。3つ目は適合度指標です。χ²値は557.493、RMSEAは0.072、SRMRは0.198です。どれも本文のモデルより大きく悪化します。</p>
+<p>実際のデータでは3つの因子が相関しているので、相関を0に固定すると、異なる尺度の質問の間の相関を再現できません。そのため、データの相関とモデルの相関の差を表すSRMRが特に大きくなります。CFIは0.925で、0.90以上という目安だけを見ると満たしてしまいます。1つの指標だけで判断せず、複数の指標と出力の表を確かめてください。</p>
+</section>
+</div>
+</div>
+</div>
+
+
+<div class="last-modified">
+<p>最終更新: 2026-12-17</p>
+</div>
+</section>
+</section>
+
+</main> <!-- /main -->
+<script id="quarto-html-after-body" type="application/javascript">
+  window.document.addEventListener("DOMContentLoaded", function (event) {
+    const icon = "";
+    const anchorJS = new window.AnchorJS();
+    anchorJS.options = {
+      placement: 'right',
+      icon: icon
+    };
+    anchorJS.add('.anchored');
+    const isCodeAnnotation = (el) => {
+      for (const clz of el.classList) {
+        if (clz.startsWith('code-annotation-')) {                     
+          return true;
+        }
+      }
+      return false;
+    }
+    const onCopySuccess = function(e) {
+      // button target
+      const button = e.trigger;
+      // don't keep focus
+      button.blur();
+      // flash "checked"
+      button.classList.add('code-copy-button-checked');
+      var currentTitle = button.getAttribute("title");
+      button.setAttribute("title", "コピーしました");
+      let tooltip;
+      if (window.bootstrap) {
+        button.setAttribute("data-bs-toggle", "tooltip");
+        button.setAttribute("data-bs-placement", "left");
+        button.setAttribute("data-bs-title", "コピーしました");
+        tooltip = new bootstrap.Tooltip(button, 
+          { trigger: "manual", 
+            customClass: "code-copy-button-tooltip",
+            offset: [0, -8]});
+        tooltip.show();    
+      }
+      setTimeout(function() {
+        if (tooltip) {
+          tooltip.hide();
+          button.removeAttribute("data-bs-title");
+          button.removeAttribute("data-bs-toggle");
+          button.removeAttribute("data-bs-placement");
+        }
+        button.setAttribute("title", currentTitle);
+        button.classList.remove('code-copy-button-checked');
+      }, 1000);
+      // clear code selection
+      e.clearSelection();
+    }
+    const getTextToCopy = function(trigger) {
+      const outerScaffold = trigger.parentElement.cloneNode(true);
+      const codeEl = outerScaffold.querySelector('code');
+      for (const childEl of codeEl.children) {
+        if (isCodeAnnotation(childEl)) {
+          childEl.remove();
+        }
+      }
+      return codeEl.innerText;
+    }
+    const clipboard = new window.ClipboardJS('.code-copy-button:not([data-in-quarto-modal])', {
+      text: getTextToCopy
+    });
+    clipboard.on('success', onCopySuccess);
+    if (window.document.getElementById('quarto-embedded-source-code-modal')) {
+      const clipboardModal = new window.ClipboardJS('.code-copy-button[data-in-quarto-modal]', {
+        text: getTextToCopy,
+        container: window.document.getElementById('quarto-embedded-source-code-modal')
+      });
+      clipboardModal.on('success', onCopySuccess);
+    }
+      var localhostRegex = new RegExp(/^(?:http|https):\/\/localhost\:?[0-9]*\//);
+      var mailtoRegex = new RegExp(/^mailto:/);
+        var filterRegex = new RegExp("https:\/\/tomoecon\.github\.io\/psych-data-analysis\/");
+      var isInternal = (href) => {
+          return filterRegex.test(href) || localhostRegex.test(href) || mailtoRegex.test(href);
+      }
+      // Inspect non-navigation links and adorn them if external
+      window.quartoDecorateExternalLinks = function (root) {
+     var links = (root || window.document).querySelectorAll('a[href]:not(.nav-link):not(.navbar-brand):not(.toc-action):not(.sidebar-link):not(.sidebar-item-toggle):not(.pagination-link):not(.no-external):not([aria-hidden]):not(.dropdown-item):not(.quarto-navigation-tool):not(.about-link)');
+      for (var i=0; i<links.length; i++) {
+        const link = links[i];
+        if (!isInternal(link.href)) {
+          // undo the damage that might have been done by quarto-nav.js in the case of
+          // links that we want to consider external
+          if (link.dataset.originalHref !== undefined) {
+            link.href = link.dataset.originalHref;
+          }
+          if (!link.classList.contains('no-external-icon')) {
+          }
+        }
+      }
+      };
+      window.quartoDecorateExternalLinks(window.document);
+    // Esc closes the popup (WCAG 1.4.13) and focus leaving both trigger and
+    // popup closes it (WCAG 2.4.11); tippy handles neither for interactive popups.
+    const hideOnEscAndFocusOut = {
+      name: 'hideOnEscAndFocusOut',
+      defaultValue: true,
+      fn(instance) {
+        const dismiss = () => {
+          // A show scheduled by the trigger delay would otherwise reopen it
+          instance.clearDelayTimeouts();
+          instance.hide();
+        };
+        const onKeyDown = (event) => {
+          if (event.key !== 'Escape') {
+            return;
+          }
+          // Keep Esc from also reaching page handlers (e.g. reveal.js overview),
+          // except an open reveal.js slide menu, which Esc should close too.
+          // The menu handles keys only when its keyboard option is on.
+          const menuHandlesEsc = window.Reveal?.getPlugin?.('menu')?.isOpen() &&
+            window.Reveal.getConfig().menu?.keyboard !== false;
+          if (!menuHandlesEsc) {
+            event.stopPropagation();
+          }
+          if (instance.popper.contains(window.document.activeElement)) {
+            // Disabled while refocusing so the focus trigger does not reopen it
+            instance.disable();
+            instance.reference.focus();
+            instance.enable();
+          }
+          dismiss();
+        };
+        const onFocusOut = (event) => {
+          const target = event.relatedTarget;
+          if (target && !instance.reference.contains(target) &&
+              !instance.popper.contains(target)) {
+            dismiss();
+          }
+        };
+        // On the trigger too: a click trigger (code-annotations: select) has no
+        // blur handling. Attached for the instance's lifetime so leaving the
+        // trigger also cancels a show still pending on the trigger delay.
+        instance.reference.addEventListener('focusout', onFocusOut);
+        return {
+          onShow() {
+            window.document.addEventListener('keydown', onKeyDown, true);
+            instance.popper.addEventListener('focusout', onFocusOut);
+          },
+          onHide() {
+            window.document.removeEventListener('keydown', onKeyDown, true);
+            instance.popper.removeEventListener('focusout', onFocusOut);
+          },
+          onDestroy() {
+            instance.reference.removeEventListener('focusout', onFocusOut);
+          },
+        };
+      },
+    };
+    function tippyHover(el, contentFn, onTriggerFn, onUntriggerFn) {
+      const config = {
+        allowHTML: true,
+        maxWidth: 500,
+        delay: 100,
+        arrow: false,
+        appendTo: function(el) {
+            return el.parentElement;
+        },
+        interactive: true,
+        interactiveBorder: 10,
+        theme: 'quarto',
+        placement: 'bottom-start',
+        plugins: [hideOnEscAndFocusOut],
+      };
+      if (contentFn) {
+        config.content = contentFn;
+      }
+      if (onTriggerFn) {
+        config.onTrigger = onTriggerFn;
+      }
+      if (onUntriggerFn) {
+        config.onUntrigger = onUntriggerFn;
+      }
+      window.tippy(el, config); 
+    }
+    const noterefs = window.document.querySelectorAll('a[role="doc-noteref"]');
+    for (var i=0; i<noterefs.length; i++) {
+      const ref = noterefs[i];
+      tippyHover(ref, function() {
+        // use id or data attribute instead here
+        let href = ref.getAttribute('data-footnote-href') || ref.getAttribute('href');
+        try { href = new URL(href).hash; } catch {}
+        const id = href.replace(/^#\/?/, "");
+        const note = window.document.getElementById(id);
+        if (note) {
+          return note.innerHTML;
+        } else {
+          return "";
+        }
+      });
+    }
+    const xrefs = window.document.querySelectorAll('a.quarto-xref');
+    const processXRef = (id, note) => {
+      // Strip column container classes
+      const stripColumnClz = (el) => {
+        el.classList.remove("page-full", "page-columns");
+        if (el.children) {
+          for (const child of el.children) {
+            stripColumnClz(child);
+          }
+        }
+      }
+      stripColumnClz(note)
+      if (id === null || id.startsWith('sec-')) {
+        // Special case sections, only their first couple elements
+        const container = document.createElement("div");
+        if (note.children && note.children.length > 2) {
+          container.appendChild(note.children[0].cloneNode(true));
+          for (let i = 1; i < note.children.length; i++) {
+            const child = note.children[i];
+            if (child.tagName === "P" && child.innerText === "") {
+              continue;
+            } else {
+              container.appendChild(child.cloneNode(true));
+              break;
+            }
+          }
+          if (window.Quarto?.typesetMath) {
+            window.Quarto.typesetMath(container);
+          }
+          return container.innerHTML
+        } else {
+          if (window.Quarto?.typesetMath) {
+            window.Quarto.typesetMath(note);
+          }
+          return note.innerHTML;
+        }
+      } else {
+        // Remove any anchor links if they are present
+        const anchorLink = note.querySelector('a.anchorjs-link');
+        if (anchorLink) {
+          anchorLink.remove();
+        }
+        if (window.Quarto?.typesetMath) {
+          window.Quarto.typesetMath(note);
+        }
+        if (note.classList.contains("callout")) {
+          return note.outerHTML;
+        } else {
+          return note.innerHTML;
+        }
+      }
+    }
+    for (var i=0; i<xrefs.length; i++) {
+      const xref = xrefs[i];
+      tippyHover(xref, undefined, function(instance) {
+        instance.disable();
+        let url = xref.getAttribute('href');
+        let hash = undefined; 
+        if (url.startsWith('#')) {
+          hash = url;
+        } else {
+          try { hash = new URL(url).hash; } catch {}
+        }
+        if (hash) {
+          const id = hash.replace(/^#\/?/, "");
+          const note = window.document.getElementById(id);
+          if (note !== null) {
+            try {
+              const html = processXRef(id, note.cloneNode(true));
+              instance.setContent(html);
+            } finally {
+              instance.enable();
+              instance.show();
+            }
+          } else {
+            // See if we can fetch this
+            fetch(url.split('#')[0])
+            .then(res => res.text())
+            .then(html => {
+              const parser = new DOMParser();
+              const htmlDoc = parser.parseFromString(html, "text/html");
+              const note = htmlDoc.getElementById(id);
+              if (note !== null) {
+                const html = processXRef(id, note);
+                instance.setContent(html);
+              } 
+            }).finally(() => {
+              instance.enable();
+              instance.show();
+            });
+          }
+        } else {
+          // See if we can fetch a full url (with no hash to target)
+          // This is a special case and we should probably do some content thinning / targeting
+          fetch(url)
+          .then(res => res.text())
+          .then(html => {
+            const parser = new DOMParser();
+            const htmlDoc = parser.parseFromString(html, "text/html");
+            const note = htmlDoc.querySelector('main.content');
+            if (note !== null) {
+              // This should only happen for chapter cross references
+              // (since there is no id in the URL)
+              // remove the first header
+              if (note.children.length > 0 && note.children[0].tagName === "HEADER") {
+                note.children[0].remove();
+              }
+              const html = processXRef(null, note);
+              instance.setContent(html);
+            } 
+          }).finally(() => {
+            instance.enable();
+            instance.show();
+          });
+        }
+      }, function(instance) {
+      });
+    }
+        let selectedAnnoteEl;
+        const selectorForAnnotation = ( cell, annotation) => {
+          let cellAttr = 'data-code-cell="' + cell + '"';
+          let lineAttr = 'data-code-annotation="' +  annotation + '"';
+          const selector = 'span[' + cellAttr + '][' + lineAttr + ']';
+          return selector;
+        }
+        const selectCodeLines = (annoteEl) => {
+          const doc = window.document;
+          const targetCell = annoteEl.getAttribute("data-target-cell");
+          const targetAnnotation = annoteEl.getAttribute("data-target-annotation");
+          const annoteSpan = window.document.querySelector(selectorForAnnotation(targetCell, targetAnnotation));
+          const lines = annoteSpan.getAttribute("data-code-lines").split(",");
+          const lineIds = lines.map((line) => {
+            return targetCell + "-" + line;
+          })
+          // Each band is positioned against its own containing block, which is
+          // not the offsetParent of the lines, so place it from client rects.
+          const placeBand = (band, firstEl, lastEl, codeBlock) => {
+            const container = band.offsetParent;
+            if (container === null) {
+              return;
+            }
+            const containerRect = container.getBoundingClientRect();
+            // Reveal.js scales slides with a transform, so convert client
+            // pixels back to the CSS pixels of the container.
+            const scale = containerRect.height / container.offsetHeight || 1;
+            const firstRect = firstEl.getBoundingClientRect();
+            const lastRect = lastEl.getBoundingClientRect();
+            const top = (firstRect.top - containerRect.top) / scale - container.clientTop + container.scrollTop;
+            const height = (lastRect.bottom - firstRect.top) / scale;
+            band.style.top = top - 2 + "px";
+            band.style.height = height + 4 + "px";
+            if (codeBlock) {
+              // Without the copy button wrapper, the containing block is wider
+              // than the code block, so span the code block explicitly.
+              const blockRect = codeBlock.getBoundingClientRect();
+              band.style.left = (blockRect.left - containerRect.left) / scale - container.clientLeft + container.scrollLeft + "px";
+              band.style.width = blockRect.width / scale + "px";
+            }
+          };
+          if (lineIds.length > 0) {
+            const el = window.document.getElementById(lineIds[0]);
+            const lastEl = window.document.getElementById(lineIds[lineIds.length - 1]);
+            const parent = el.parentElement.parentElement;
+            // cook up a div (if necessary) and position it
+            let div = window.document.getElementById("code-annotation-line-highlight");
+            if (div === null) {
+              div = window.document.createElement("div");
+              div.setAttribute("id", "code-annotation-line-highlight");
+              div.style.position = 'absolute';
+              parent.appendChild(div);
+            }
+            placeBand(div, el, lastEl, parent.closest("div.sourceCode") || parent);
+            let gutterDiv = window.document.getElementById("code-annotation-line-highlight-gutter");
+            if (gutterDiv === null) {
+              gutterDiv = window.document.createElement("div");
+              gutterDiv.setAttribute("id", "code-annotation-line-highlight-gutter");
+              gutterDiv.style.position = 'absolute';
+              const codeCell = window.document.getElementById(targetCell);
+              const gutter = codeCell.querySelector('.code-annotation-gutter');
+              gutter.appendChild(gutterDiv);
+            }
+            placeBand(gutterDiv, el, lastEl);
+            selectedAnnoteEl = annoteEl;
+          }
+        };
+        const unselectCodeLines = () => {
+          const elementsIds = ["code-annotation-line-highlight", "code-annotation-line-highlight-gutter"];
+          elementsIds.forEach((elId) => {
+            const div = window.document.getElementById(elId);
+            if (div) {
+              div.remove();
+            }
+          });
+          selectedAnnoteEl = undefined;
+        };
+          // Handle positioning of the toggle
+      window.addEventListener(
+        "resize",
+        throttle(() => {
+          elRect = undefined;
+          if (selectedAnnoteEl) {
+            selectCodeLines(selectedAnnoteEl);
+          }
+        }, 10)
+      );
+      function throttle(fn, ms) {
+      let throttle = false;
+      let timer;
+        return (...args) => {
+          if(!throttle) { // first call gets through
+              fn.apply(this, args);
+              throttle = true;
+          } else { // all the others get throttled
+              if(timer) clearTimeout(timer); // cancel #2
+              timer = setTimeout(() => {
+                fn.apply(this, args);
+                timer = throttle = false;
+              }, ms);
+          }
+        };
+      }
+        // Attach click handler to the DT
+        const annoteDls = window.document.querySelectorAll('dt[data-target-cell]');
+        for (const annoteDlNode of annoteDls) {
+          annoteDlNode.addEventListener('click', (event) => {
+            const clickedEl = event.target;
+            if (clickedEl !== selectedAnnoteEl) {
+              unselectCodeLines();
+              const activeEl = window.document.querySelector('dt[data-target-cell].code-annotation-active');
+              if (activeEl) {
+                activeEl.classList.remove('code-annotation-active');
+              }
+              selectCodeLines(clickedEl);
+              clickedEl.classList.add('code-annotation-active');
+            } else {
+              // Unselect the line
+              unselectCodeLines();
+              clickedEl.classList.remove('code-annotation-active');
+            }
+          });
+        }
+    const findCites = (el) => {
+      const parentEl = el.parentElement;
+      if (parentEl) {
+        const cites = parentEl.dataset.cites;
+        if (cites) {
+          return {
+            el,
+            cites: cites.split(' ')
+          };
+        } else {
+          return findCites(el.parentElement)
+        }
+      } else {
+        return undefined;
+      }
+    };
+    var bibliorefs = window.document.querySelectorAll('a[role="doc-biblioref"]');
+    for (var i=0; i<bibliorefs.length; i++) {
+      const ref = bibliorefs[i];
+      const citeInfo = findCites(ref);
+      if (citeInfo) {
+        tippyHover(citeInfo.el, function() {
+          var popup = window.document.createElement('div');
+          citeInfo.cites.forEach(function(cite) {
+            var citeDiv = window.document.createElement('div');
+            citeDiv.classList.add('hanging-indent');
+            citeDiv.classList.add('csl-entry');
+            var biblioDiv = window.document.getElementById('ref-' + cite);
+            if (biblioDiv) {
+              citeDiv.innerHTML = biblioDiv.innerHTML;
+            }
+            popup.appendChild(citeDiv);
+          });
+          return popup.innerHTML;
+        });
+      }
+    }
+  });
+  </script>
+  <script type="application/javascript">
+  window.quartoScrollableRegionsLabels = {"code":"スクロール可能なコード","output":"スクロール可能な出力"};
+  </script>
+</div> <!-- /content -->
+<footer class="footer">
+  <div class="nav-footer">
+    <div class="nav-footer-left">
+      &nbsp;
+    </div>   
+    <div class="nav-footer-center">
+<p>森 知晴（立命館大学総合心理学部）・<a href="https://tomoecon.github.io/personal_website/">個人サイト</a><br> 本文と図は<a href="https://github.com/tomoecon/psych-data-analysis/blob/main/LICENSE">CC BY-NC-ND 4.0</a>、コードは<a href="https://github.com/tomoecon/psych-data-analysis/blob/main/LICENSE-CODE">MIT</a>、模擬データはCC0</p>
+</div>
+    <div class="nav-footer-right">
+      &nbsp;
+    </div>
+  </div>
+</footer>
+
+
+
+
+</body></html>
