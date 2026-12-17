@@ -3,10 +3,6 @@ title: "確認的因子分析"
 description: "どの質問がどの因子に表れるかを先に決めて因子分析を行い、そのモデルがデータに当てはまるかを適合度指標で確かめます。lavaanで推定し、因子の数が違うモデルとも比べます。"
 date: 2026-12-15
 format: html
-# 日本語の図ラベルを描画するため、手元に導入済みのraggを使います。
-knitr:
-  opts_chunk:
-    dev: ragg_png
 ---
 
 ## 目的 {#sec-purpose}
@@ -118,121 +114,7 @@ table(cfa_data$support_5, cfa_data$support_5_r)
 | 因子の回転 | 必要 | 不要 |
 | この授業で使う関数 | `psych::fa()` | `lavaan::cfa()` |
 
-[SEMの基礎](sem-basics.qmd)の測定方程式は、確認的因子分析のモデルと同じ形です。構造方程式を書かずに測定方程式だけを推定すると、確認的因子分析になります。このとき、因子どうしの間には一方向の矢印を引かず、因子間相関を推定します。
-
-今回のモデルをパス図に描くと、[図 @fig-cfa-model]のようになります。
-
-```{r}
-#| label: cfa-render-diagram-helper
-#| include: false
-# パス図を描くための描画専用のコードです。学生は実行しません。
-# 配置はSEMの基礎のパス図にそろえ、位置を指定してggplot2で描きます。
-cfa_nodes <- function() {
-  item <- function(prefix, x, y, dx, dy, w) {
-    data.frame(name = paste0(prefix, c("_1", "_2", "_3", "_4", "_5_r")),
-               x = x + dx * (0:4), y = y + dy * (0:4), shape = "box",
-               w = w, h = 0.28)
-  }
-  latent <- data.frame(
-    name = c("support", "stress", "life_satisfaction"),
-    x = c(4.6, 7, 9.4), y = c(2.6, 5.2, 2.6),
-    shape = "ellipse", w = 1.1, h = 0.55
-  )
-  rbind(latent,
-        item("support", 1.1, 4.2, 0, -0.8, 1.2),
-        item("stress", 4.2, 6.9, 1.4, 0, 0.62),
-        item("life_satisfaction", 12.9, 4.2, 0, -0.8, 1.2))
-}
-
-# 図形の中心から相手に向かう線が、図形の縁と交わる点を求めます。
-edge_point <- function(from, to) {
-  dx <- to$x - from$x
-  dy <- to$y - from$y
-  if (from$shape == "ellipse") {
-    t <- 1 / sqrt((dx / from$w)^2 + (dy / from$h)^2)
-  } else {
-    t <- min(from$w / abs(dx), from$h / abs(dy))
-  }
-  c(from$x + t * dx, from$y + t * dy)
-}
-
-draw_cfa <- function(nodes) {
-  latent <- nodes[nodes$shape == "ellipse", ]
-  box <- nodes[nodes$shape == "box", ]
-  # 因子から質問への矢印。質問の四角形では、因子に面した辺の中央に着けます。
-  seg <- do.call(rbind, lapply(seq_len(nrow(box)), function(i) {
-    to <- box[i, ]
-    from <- latent[latent$name == sub("_[1-5](_r)?$", "", to$name), ]
-    q <- if (to$y > from$y + 1.65) {
-      c(to$x, to$y - to$h)
-    } else if (to$x < from$x) {
-      c(to$x + to$w, to$y)
-    } else {
-      c(to$x - to$w, to$y)
-    }
-    p <- edge_point(from, data.frame(x = q[1], y = q[2]))
-    data.frame(x = p[1], y = p[2], xend = q[1], yend = q[2])
-  }))
-  # 因子間相関の双方向の矢印。楕円の縁から縁へ曲線で結びます。
-  pairs <- list(c("support", "stress"), c("stress", "life_satisfaction"),
-                c("support", "life_satisfaction"))
-  cor_seg <- do.call(rbind, lapply(pairs, function(pr) {
-    a <- latent[latent$name == pr[1], ]
-    b <- latent[latent$name == pr[2], ]
-    p <- edge_point(a, b)
-    q <- edge_point(b, a)
-    data.frame(x = p[1], y = p[2], xend = q[1], yend = q[2])
-  }))
-  angle <- seq(0, 2 * pi, length.out = 61)
-  ellipse <- do.call(rbind, lapply(seq_len(nrow(latent)), function(i) {
-    data.frame(name = latent$name[i],
-               x = latent$x[i] + latent$w[i] * cos(angle),
-               y = latent$y[i] + latent$h[i] * sin(angle))
-  }))
-  latent_label <- c(support = "社会的\nサポート", stress = "ストレス",
-                    life_satisfaction = "生活満足度")
-  nodes$label <- ifelse(nodes$name %in% names(latent_label),
-                        latent_label[nodes$name], nodes$name)
-  ggplot2::ggplot() +
-    ggplot2::geom_segment(
-      data = seg, ggplot2::aes(x, y, xend = xend, yend = yend),
-      arrow = ggplot2::arrow(length = grid::unit(0.09, "inches"), type = "closed"),
-      colour = "grey25", linewidth = 0.3
-    ) +
-    ggplot2::geom_curve(
-      data = cor_seg, ggplot2::aes(x, y, xend = xend, yend = yend),
-      curvature = -0.3,
-      arrow = ggplot2::arrow(length = grid::unit(0.09, "inches"), type = "closed",
-                             ends = "both"),
-      colour = "grey25", linewidth = 0.6
-    ) +
-    ggplot2::geom_polygon(data = ellipse, ggplot2::aes(x, y, group = name),
-                          fill = "#f7e9ea", colour = "#8c1c2c") +
-    ggplot2::geom_rect(
-      data = box,
-      ggplot2::aes(xmin = x - w, xmax = x + w, ymin = y - h, ymax = y + h),
-      fill = "white", colour = "grey25"
-    ) +
-    ggplot2::geom_text(data = nodes,
-                       ggplot2::aes(x, y, label = label, size = shape)) +
-    ggplot2::scale_size_manual(values = c(box = 2.9, ellipse = 3.5),
-                               guide = "none") +
-    ggplot2::coord_equal(xlim = c(-0.3, 14.3), ylim = c(0.4, 7.4), expand = FALSE) +
-    ggplot2::theme_void()
-}
-```
-
-```{r}
-#| label: fig-cfa-model
-#| echo: false
-#| fig-cap: "今回のモデルのパス図。細い矢印が因子と質問の関係、因子の間を結ぶ双方向の矢印が因子間相関です。"
-#| fig-alt: "パス図。中央に3つの楕円があり、左が社会的サポート、上がストレス、右が生活満足度。それぞれの楕円からは、その尺度の5つの質問を表す四角形だけへ細い矢印が伸びます。3つの楕円の間は、両端に矢印がある曲線で互いに結ばれています。"
-#| fig-width: 9
-#| fig-height: 4.5
-draw_cfa(cfa_nodes())
-```
-
-各因子からは、その尺度の5つの質問だけに矢印が伸びます。矢印のない因子と質問の組み合わせは、因子負荷量を0に固定した組み合わせです。因子の間を結ぶ双方向の矢印は、因子間相関を表します。SEMの基礎の図と同じく、見やすさのために誤差は省いています。
+[SEMの基礎](sem-basics.qmd)の測定方程式は、確認的因子分析のモデルと同じ形です。構造方程式を書かずに測定方程式だけを推定すると、確認的因子分析になります。このとき、因子どうしの間には矢印を引かず、因子間相関を推定します。
 
 確認的因子分析では分析の前にモデルを決めるので、どの質問がどの因子に表れるかについての仮説が必要です。仮説は、尺度を作ったときの考え方や先行研究をもとに立てます。
 
