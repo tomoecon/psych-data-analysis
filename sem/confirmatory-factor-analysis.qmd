@@ -1,9 +1,650 @@
 ---
 title: "確認的因子分析"
-description: "仮定した因子構造を検証する。パラメータの推定と適合度指標"
+description: "どの質問がどの因子に表れるかを先に決めて因子分析を行い、そのモデルがデータに当てはまるかを適合度指標で確かめます。lavaanで推定し、因子の数が違うモデルとも比べます。"
+date: 2026-12-15
+format: html
 draft: true
+# 日本語の図ラベルを描画するため、手元に導入済みのraggを使います。
+knitr:
+  opts_chunk:
+    dev: ragg_png
 ---
 
-このページは準備中です。
+## 目的 {#sec-purpose}
 
-<!-- 本文は _templates/in-r-template.qmd の章構成に沿って書く -->
+[探索的因子分析](../factor-analysis/exploratory-factor-analysis.qmd)では、因子の数を決めずに分析し、15の質問の背後に社会的サポート・ストレス・生活満足度の3つの因子があることを確かめました。[SEMの基礎](sem-basics.qmd)では、この3つの因子を測定方程式に書き、因子どうしの影響の関係を推定しました。ただし、そのモデルがデータにどの程度当てはまるかは確かめていません。
+
+このページでは、どの質問がどの因子に表れるかを先に決めて因子分析を行います。このような因子分析を確認的因子分析と呼びます。推定したモデルがデータにどの程度当てはまるかを適合度指標で確かめ、因子の数が違うモデルとも比べます。分析のコードはAIに作ってもらい、自分のPositronで実行して確かめましょう。
+
+「[第[-@sec-model-change]節（因子の数が違うモデルとの比較）](#sec-model-change)」までを読んで実行し、「[第[-@sec-exercises]節（練習問題）](#sec-exercises)」に取り組んでください。練習問題では、SEMの基礎のモデルの適合度も確かめます。
+
+## 準備 {#sec-setup}
+
+::: {.callout-note title="先に確認する動画"}
+Moodleで指定された解説動画を確認してください。
+:::
+
+### 調べたいこととデータ
+
+ここでは[模擬調査データ](../data/mock-survey.qmd)を使います。成人1,000人が生活や仕事についてのアンケートに答えたと想定した架空のデータで、1行が1人です。本文で使うのは次の15列です。
+
+| 列名 | 内容 | 値 |
+|---|---|---|
+| `support_1`〜`support_5` | 社会的サポート（周囲の人に頼れると感じているか）についての5つの質問 | 1〜5の整数 |
+| `stress_1`〜`stress_5` | ストレス（ストレスをどの程度感じているか）についての5つの質問 | 1〜5の整数 |
+| `life_satisfaction_1`〜`life_satisfaction_5` | 生活満足度（生活に満足しているか）についての5つの質問 | 1〜5の整数 |
+
+15の質問は探索的因子分析で使ったものと同じです。どの質問にも1（まったくあてはまらない）から5（とてもよくあてはまる）までの5段階で答えています。各尺度の5番は逆転項目（他の質問と意味の向きが逆になっている質問）です。質問文は[探索的因子分析](../factor-analysis/exploratory-factor-analysis.qmd)の準備の表か、コードブックで確認できます。
+
+知りたいことは次の2つです。
+
+1. 尺度ごとに1つの因子を置き、各質問は自分の尺度の因子だけに表れるとしたモデルは、データに当てはまるか。
+2. 因子の数を減らしたモデルと比べて、3つの因子を置いたモデルのほうが当てはまりは良いか。
+
+::: {.callout-note title="模擬データについて"}
+実際の調査の結果ではありません。質問文は授業用に作成したもので、社会的サポートやストレス、生活満足度を適切に測れるかどうかは検証していません。回答の作り方は「[第[-@sec-interpretation]節（結果の解釈）](#sec-interpretation)」の折りたたみで説明します。欠損値はありません。
+:::
+
+### ファイルとRの準備
+
+RとPositronの導入、フォルダの開き方やコードの実行方法は、「[RとPositronのセットアップ](../start/positron-setup.qmd)」で確認してください。Positronで授業用フォルダを開き、今回のコードを保存するRスクリプトを用意します。例えば、`confirmatory-factor-analysis.R` という名前で保存してください。
+
+[模擬調査データのCSV](../data/mock_survey.csv){download="mock_survey.csv"}をダウンロードし、Positronで開いている授業用フォルダに保存してください。ファイル名は `mock_survey.csv` です。ほかのページで保存したCSVがこのフォルダにあれば、そのファイルを使えます。[コードブック（データの説明書）](../data/mock_survey_codebook.md){download="mock_survey_codebook.md"}にはすべての列の説明があります。
+
+`readr` はCSVの読み込み、`dplyr` は列の追加に使います。tidyverseを導入済みなら、この2つの追加のインストールは不要です。
+
+確認的因子分析には、[SEMの基礎](sem-basics.qmd)と同じ `lavaan` というパッケージを使います。まだインストールしていない場合は、次のコードを一度だけ実行してください。
+
+```{r}
+#| label: cfa-install
+#| eval: false
+install.packages("lavaan")
+```
+
+### CSVの読み込みと逆転処理
+
+まず、CSVを読み込んで `survey` という名前で保存します。`nrow()` で1,000人分あることを確認してください。
+
+```{r}
+#| label: cfa-read
+#| eval: false
+survey <- readr::read_csv("mock_survey.csv", show_col_types = FALSE)
+nrow(survey)
+```
+
+```{r}
+#| label: cfa-render-read
+#| include: false
+# 描画には同梱CSVを使います。学生向けコードは作業フォルダから読み込みます。
+survey <- readr::read_csv("../data/mock_survey.csv", show_col_types = FALSE)
+```
+
+```{r}
+#| label: cfa-render-nrow
+#| echo: false
+nrow(survey)
+```
+
+次に、3つの尺度の5番を逆転処理します。SEMの基礎のページと同じく、6から元の回答を引きます。逆転処理後の3列を加えた表を `cfa_data` という名前で保存します。
+
+```{r}
+#| label: cfa-data
+cfa_data <- survey |>
+  dplyr::mutate(support_5_r = 6 - support_5,
+                stress_5_r = 6 - stress_5,
+                life_satisfaction_5_r = 6 - life_satisfaction_5)
+```
+
+社会的サポートの5番で、逆転処理ができたかを確かめます。
+
+```{r}
+#| label: cfa-data-check
+table(cfa_data$support_5, cfa_data$support_5_r)
+```
+
+行が元の回答、列が逆転処理後の値です。元の回答が1の人は逆転処理後に5、2の人は4になっていて、人数が入っているのは右上から左下への斜めの位置だけです。
+
+## 分析の仕様を言葉にする {#sec-spec}
+
+### 確認的因子分析とは
+
+探索的因子分析では、15の質問がどれも3つの因子すべてに表れるとして推定しました。そのうえで因子を回転させ、各質問がどの因子に大きく表れるかを結果から読み取りました。
+
+確認的因子分析とは、どの質問がどの因子に表れるかを分析する人が先に決め、そのモデルを推定する因子分析です。決めなかった組み合わせの因子負荷量は0に固定します。今回のモデルでは、例えば `support_1` の因子負荷量を推定するのは社会的サポートの因子だけです。ストレスと生活満足度の因子への因子負荷量は0とします。
+
+| | 探索的因子分析 | 確認的因子分析 |
+|---|---|---|
+| 因子の数 | データを見て決める | 分析の前に決める |
+| 因子負荷量 | すべての質問とすべての因子の組み合わせで推定する | 決めた組み合わせだけ推定し、残りは0に固定する |
+| 因子の回転 | 必要 | 不要 |
+| この授業で使う関数 | `psych::fa()` | `lavaan::cfa()` |
+
+[SEMの基礎](sem-basics.qmd)の測定方程式は、確認的因子分析のモデルと同じ形です。構造方程式を書かずに測定方程式だけを推定すると、確認的因子分析になります。このとき、因子どうしの間には一方向の矢印を引かず、因子間相関を推定します。
+
+今回のモデルをパス図に描くと、[図 @fig-cfa-model]のようになります。
+
+```{r}
+#| label: cfa-render-diagram-helper
+#| include: false
+# パス図を描くための描画専用のコードです。学生は実行しません。
+# 配置はSEMの基礎のパス図にそろえ、位置を指定してggplot2で描きます。
+cfa_nodes <- function() {
+  item <- function(prefix, x, y, dx, dy, w) {
+    data.frame(name = paste0(prefix, c("_1", "_2", "_3", "_4", "_5_r")),
+               x = x + dx * (0:4), y = y + dy * (0:4), shape = "box",
+               w = w, h = 0.28)
+  }
+  latent <- data.frame(
+    name = c("support", "stress", "life_satisfaction"),
+    x = c(4.6, 7, 9.4), y = c(2.6, 5.2, 2.6),
+    shape = "ellipse", w = 1.1, h = 0.55
+  )
+  rbind(latent,
+        item("support", 1.1, 4.2, 0, -0.8, 1.2),
+        item("stress", 4.2, 6.9, 1.4, 0, 0.62),
+        item("life_satisfaction", 12.9, 4.2, 0, -0.8, 1.2))
+}
+
+# 図形の中心から相手に向かう線が、図形の縁と交わる点を求めます。
+edge_point <- function(from, to) {
+  dx <- to$x - from$x
+  dy <- to$y - from$y
+  if (from$shape == "ellipse") {
+    t <- 1 / sqrt((dx / from$w)^2 + (dy / from$h)^2)
+  } else {
+    t <- min(from$w / abs(dx), from$h / abs(dy))
+  }
+  c(from$x + t * dx, from$y + t * dy)
+}
+
+draw_cfa <- function(nodes) {
+  latent <- nodes[nodes$shape == "ellipse", ]
+  box <- nodes[nodes$shape == "box", ]
+  # 因子から質問への矢印。質問の四角形では、因子に面した辺の中央に着けます。
+  seg <- do.call(rbind, lapply(seq_len(nrow(box)), function(i) {
+    to <- box[i, ]
+    from <- latent[latent$name == sub("_[1-5](_r)?$", "", to$name), ]
+    q <- if (to$y > from$y + 1.65) {
+      c(to$x, to$y - to$h)
+    } else if (to$x < from$x) {
+      c(to$x + to$w, to$y)
+    } else {
+      c(to$x - to$w, to$y)
+    }
+    p <- edge_point(from, data.frame(x = q[1], y = q[2]))
+    data.frame(x = p[1], y = p[2], xend = q[1], yend = q[2])
+  }))
+  # 因子間相関の双方向の矢印。楕円の縁から縁へ曲線で結びます。
+  pairs <- list(c("support", "stress"), c("stress", "life_satisfaction"),
+                c("support", "life_satisfaction"))
+  cor_seg <- do.call(rbind, lapply(pairs, function(pr) {
+    a <- latent[latent$name == pr[1], ]
+    b <- latent[latent$name == pr[2], ]
+    p <- edge_point(a, b)
+    q <- edge_point(b, a)
+    data.frame(x = p[1], y = p[2], xend = q[1], yend = q[2])
+  }))
+  angle <- seq(0, 2 * pi, length.out = 61)
+  ellipse <- do.call(rbind, lapply(seq_len(nrow(latent)), function(i) {
+    data.frame(name = latent$name[i],
+               x = latent$x[i] + latent$w[i] * cos(angle),
+               y = latent$y[i] + latent$h[i] * sin(angle))
+  }))
+  latent_label <- c(support = "社会的\nサポート", stress = "ストレス",
+                    life_satisfaction = "生活満足度")
+  nodes$label <- ifelse(nodes$name %in% names(latent_label),
+                        latent_label[nodes$name], nodes$name)
+  ggplot2::ggplot() +
+    ggplot2::geom_segment(
+      data = seg, ggplot2::aes(x, y, xend = xend, yend = yend),
+      arrow = ggplot2::arrow(length = grid::unit(0.09, "inches"), type = "closed"),
+      colour = "grey25", linewidth = 0.3
+    ) +
+    ggplot2::geom_curve(
+      data = cor_seg, ggplot2::aes(x, y, xend = xend, yend = yend),
+      curvature = -0.3,
+      arrow = ggplot2::arrow(length = grid::unit(0.09, "inches"), type = "closed",
+                             ends = "both"),
+      colour = "grey25", linewidth = 0.6
+    ) +
+    ggplot2::geom_polygon(data = ellipse, ggplot2::aes(x, y, group = name),
+                          fill = "#f7e9ea", colour = "#8c1c2c") +
+    ggplot2::geom_rect(
+      data = box,
+      ggplot2::aes(xmin = x - w, xmax = x + w, ymin = y - h, ymax = y + h),
+      fill = "white", colour = "grey25"
+    ) +
+    ggplot2::geom_text(data = nodes,
+                       ggplot2::aes(x, y, label = label, size = shape)) +
+    ggplot2::scale_size_manual(values = c(box = 2.9, ellipse = 3.5),
+                               guide = "none") +
+    ggplot2::coord_equal(xlim = c(-0.3, 14.3), ylim = c(0.4, 7.4), expand = FALSE) +
+    ggplot2::theme_void()
+}
+```
+
+```{r}
+#| label: fig-cfa-model
+#| echo: false
+#| fig-cap: "今回のモデルのパス図。細い矢印が因子と質問の関係、因子の間を結ぶ双方向の矢印が因子間相関です。"
+#| fig-alt: "パス図。中央に3つの楕円があり、左が社会的サポート、上がストレス、右が生活満足度。それぞれの楕円からは、その尺度の5つの質問を表す四角形だけへ細い矢印が伸びます。3つの楕円の間は、両端に矢印がある曲線で互いに結ばれています。"
+#| fig-width: 9
+#| fig-height: 4.5
+draw_cfa(cfa_nodes())
+```
+
+各因子からは、その尺度の5つの質問だけに矢印が伸びます。矢印のない因子と質問の組み合わせは、因子負荷量を0に固定した組み合わせです。因子の間を結ぶ双方向の矢印は、因子間相関を表します。SEMの基礎の図と同じく、見やすさのために誤差は省いています。
+
+確認的因子分析では分析の前にモデルを決めるので、どの質問がどの因子に表れるかについての仮説が必要です。仮説は、尺度を作ったときの考え方や先行研究をもとに立てます。
+
+### 適合度指標
+
+モデルを決めると、15の質問の回答の分散と質問どうしの共分散がどのような値になるかを計算できます。例えば、`support_1` と `support_2` の共分散は、2つの質問の因子負荷量と社会的サポートの因子の分散から決まります。推定では、モデルから計算したこれらの値がデータから計算した値にできるだけ近くなるように、因子負荷量などを決めます。
+
+15の質問の分散と共分散は、分散15個と共分散105個を合わせて120個あります。今回のモデルで推定する値は33個です。内訳は因子負荷量12個（各因子の1番は1に固定）、誤差の分散15個、因子の分散3個、因子間の共分散3個です。120個の値を33個の値で再現するので、モデルが正しくてもデータの値と完全には一致しません。120から33を引いた87をこのモデルの自由度と呼びます。
+
+適合度指標とは、モデルから計算した値とデータの値とのずれを数字で表したものです。多くの指標があり、どれにも長所と短所があります。この教材では、解説動画で紹介した次の指標を読みます。
+
+| 指標 | 表すもの | 目安 |
+|---|---|---|
+| χ²値とその検定 | モデルとデータのずれ。モデルが正しいという帰無仮説を検定する | p値が0.05以上ならモデルは棄却されない。人数が多いと小さなずれでも有意になる |
+| CFI・TLI | 15問どうしが無関係とするモデルと比べて、ずれがどれだけ小さくなったか | 0.90以上。0.95以上という厳しい基準もある |
+| RMSEA | 自由度1あたりのずれの大きさ | 0.05以下は良い当てはまり、0.10以上は悪い当てはまり |
+| SRMR | データの相関とモデルの相関の差の平均的な大きさ | 0.08以下 |
+| AIC・BIC | 当てはまりの悪さに、推定する値の数に応じた罰則を加えた値 | 複数のモデルを比べ、小さいほうを選ぶ。1つのモデルだけでは評価できない |
+
+目安は多くの研究をもとに提案された値です。目安を満たしたからといって、モデルが正しいことが保証されるわけではありません。複数の指標を合わせて読み、考えられる別のモデルとも比べます。
+
+### 今回の仕様
+
+| 項目 | 今回の仕様 |
+|---|---|
+| データ | 逆転処理後の3列を加えた `cfa_data` |
+| 対象 | 1,000人全員 |
+| 因子 | 社会的サポート（`support`）・ストレス（`stress`）・生活満足度（`life_satisfaction`） |
+| 因子と質問の関係 | 各因子をその尺度の1〜4番と逆転処理後の5番の5つの質問で測る。他の因子への因子負荷量は0に固定する |
+| 因子間相関 | 3つの因子の間の相関をすべて推定する |
+| 推定 | `lavaan::cfa()`。推定方法は既定の最尤法 |
+| 数値の出力 | 因子負荷量・因子間相関・適合度指標。標準化推定値も表示する |
+
+5段階の回答は、因子分析やSEMの基礎のページと同じく連続的な値とみなして分析します。最尤法は回答が正規分布に従う連続的な値であることを前提にしているので、これは近似です。段階の数が少ないときや回答が一方の端に偏っているときは、因子負荷量や適合度指標がずれることがあります。その場合は、回答を順序のあるカテゴリとして扱う推定方法を使います。
+
+## AIへの指示例 {#sec-prompt}
+
+AIには、確認的因子分析のモデルを `lavaan` の式に書いて推定するコードを作ってもらいます。AIが返したコードは自分のPositronで実行します。AIには変数名や値の範囲などの説明だけを伝え、CSVや個々の回答は渡しません。
+
+「確認的因子分析をするコードを作ってください」とだけ頼むと、因子の数やどの質問をどの因子に置くかをAIが決めてしまいます。指示には、因子ごとに測る質問を書きます。適合度指標は既定では表示されないので、表示するよう指定します。
+
+::: {.callout-tip title="AIへの指示例（全文）"}
+```{.default .prompt}
+Rのlavaanで確認的因子分析を行うコードを作ってください。実行は私がPositronで行います。
+データフレームcfa_dataは準備済みです。成人1,000人の調査データで、欠損値はありません。
+使う列は、社会的サポートについての質問support_1〜support_4とsupport_5_r、ストレスについての質問stress_1〜stress_4とstress_5_r、生活満足度についての質問life_satisfaction_1〜life_satisfaction_4とlife_satisfaction_5_rです。
+どの列も1〜5の整数で、_rの付いた列は逆転項目を6から引いて作った列です。
+因子は3つです。因子supportを社会的サポートの5列、stressをストレスの5列、life_satisfactionを生活満足度の5列で測ります。各列は自分の尺度の因子にだけ表れるとします。
+3つの因子の間の相関は推定してください。
+モデルをmodelという名前の文字列にし、lavaan::cfa()で推定して結果をfitに保存してください。推定方法は既定のままにしてください。
+lavaan::summary()で結果を表示し、標準化推定値（standardized = TRUE）と適合度指標（fit.measures = TRUE）も表示してください。
+cfa_dataを変更せず、列の追加や削除、逆転処理のやり直しはしないでください。
+代入は <-、パイプは |> を使い、関数はできるだけパッケージ名を付けてください。
+処理ごとに分け、短い説明を添えてください。
+```
+:::
+
+返ってきたコードをPositronのスクリプトに貼り、準備コードに続けて実行します。実行後は「[第[-@sec-checks]節（検証チェックリスト）](#sec-checks)」と照らし合わせ、必要に応じて下の参照コードも開いてください。エラーが出たら、個人の回答データを含めず、エラーメッセージと該当するコードをAIに伝えて修正を依頼してください。
+
+## 参照コードと出力 {#sec-reference}
+
+自分のコードを実行してから開き、結果を照合してください。
+
+::: {.callout-caution collapse="true" title="参照コードと出力（実行してから開く）"}
+
+まず、モデルを文字列として書き、`model` という名前で保存します。書き方は[SEMの基礎](sem-basics.qmd)の測定方程式と同じです。
+
+```{r}
+#| label: cfa-model
+model <- '
+  support =~ support_1 + support_2 + support_3 + support_4 + support_5_r
+  stress =~ stress_1 + stress_2 + stress_3 + stress_4 + stress_5_r
+  life_satisfaction =~ life_satisfaction_1 + life_satisfaction_2 +
+    life_satisfaction_3 + life_satisfaction_4 + life_satisfaction_5_r
+'
+```
+
+`lavaan::cfa()` は確認的因子分析のための関数です。式に書いた因子の間の相関は、指定しなくても推定されます。
+
+```{r}
+#| label: cfa-fit
+fit <- lavaan::cfa(model, data = cfa_data)
+```
+
+`lavaan::summary()` で結果を表示します。`fit.measures = TRUE` は適合度指標を表示する指定です。
+
+```{r}
+#| label: cfa-summary
+lavaan::summary(fit, standardized = TRUE, fit.measures = TRUE)
+```
+
+出力は次の部分に分かれています。
+
+| 出力の部分 | 内容 |
+|---|---|
+| 最初の行から `Number of observations` まで | 推定が終わったこと・推定方法・推定した値の数・分析人数 |
+| `Model Test User Model` | χ²値とその検定。`Browne's residual` で始まる行は別の方法による検定で、このページでは使いません |
+| `Model Test Baseline Model` | 15問どうしが無関係とするモデルのχ²値。CFIとTLIの計算に使われます |
+| `User Model versus Baseline Model` | CFIとTLI |
+| `Loglikelihood and Information Criteria` | 対数尤度とAIC・BIC。`SABIC` はこのページでは使いません |
+| `Root Mean Square Error of Approximation` | RMSEAとその90%信頼区間 |
+| `Standardized Root Mean Square Residual` | SRMR |
+| `Goodness of Fit Index` | GFIという別の指標。このページでは使いません |
+| `Latent Variables` | 因子負荷量 |
+| `Covariances` | 因子間の共分散。`Std.all` の列が因子間相関 |
+| `Variances` | 誤差の分散と因子の分散 |
+
+`Latent Variables` の `life_stsfctn_1` は `life_satisfaction_1` のことです。`lavaan::summary()` は長い変数名を縮めて表示します。
+
+:::
+
+## 検証チェックリスト {#sec-checks}
+
+::: {.callout-important title="検証チェックリスト"}
+- [ ] 出力の最初の行は `lavaan 0.7-4 ended normally after 28 iterations` のように `ended normally` を含むか（バージョンと反復の回数は違ってもよい）。
+- [ ] `Number of observations` は1000、`Number of model parameters` は33か。
+- [ ] `Latent Variables` に `support`・`stress`・`life_satisfaction` の3つがあり、それぞれに5つの質問が並ぶか。5番は `_r` の付いた列か。
+- [ ] 因子負荷量の `Std.all` は15問とも約0.58〜0.84の範囲にあるか。
+- [ ] `Covariances` の `Std.all` は `support` と `stress` が約−0.398、`support` と `life_satisfctn` が約0.536、`stress` と `life_satisfctn` が約−0.462か。
+- [ ] `Model Test User Model` の `Test statistic` は約106.190、`Degrees of freedom` は87、`P-value (Chi-square)` は約0.079か。
+- [ ] CFIは約0.997、TLIは約0.996、RMSEAは約0.015、SRMRは約0.018か。
+:::
+
+`Comparative Fit Index (CFI)` などの行がなく、`Model Test User Model` の後にすぐ `Parameter Estimates` が続く場合は、`fit.measures = TRUE` が抜けています。
+
+ある尺度の5番だけ因子負荷量が負になっている場合は、逆転処理をしていない列を分析しています。モデルの式の列名に `_r` が付いているかを確かめてください。逆転処理をしていない列を使っても、適合度指標の値は変わりません。適合度指標だけでは気づけないので、因子負荷量の符号も確かめます。
+
+結果が `Length  Class   Mode` で始まる3行だけになる場合は、`summary(fit)` と書いています。`lavaan::summary(fit, standardized = TRUE, fit.measures = TRUE)` と書くか、スクリプトの最初で `library(lavaan)` を実行してください。
+
+`Std.lv` と `Std.all` の列がない場合は、`standardized = TRUE` が抜けています。
+
+`Latent Variables` の各因子の1番の `Estimate` が1.000になっていない場合は、AIが `std.lv = TRUE` を加えています。これは1番の因子負荷量を1に固定する代わりに、因子の分散を1に固定する指定です。`Std.all` と適合度指標の値は変わりませんが、`Estimate` の値が本文と変わります。本文と照合するため、この指定を外すよう依頼し直してください。
+
+AIが `lavaan::sem()` で推定するコードを返すこともあります。測定方程式だけのモデルでは、`lavaan::cfa()` と同じ結果になります。
+
+## 結果の解釈 {#sec-interpretation}
+
+### 因子負荷量と因子間相関
+
+`Latent Variables` の表が因子負荷量です。SEMの基礎と同じく、各因子の1番の `Estimate` は、因子の単位を決めるために1に固定した値です。因子と質問の関係の強さは `Std.all` で読みます。
+
+`Std.all` は15問とも0.58〜0.84で、どの質問にも自分の尺度の因子がはっきり表れています。この値は、探索的因子分析で求めた因子負荷量（0.58〜0.85）とほぼ同じ大きさです。
+
+`Covariances` の表が因子どうしの関係です。`Estimate` は因子の分散をそろえていない共分散なので、因子間相関は `Std.all` で読みます。探索的因子分析の因子間相関と並べると、次のようになります。
+
+| 因子の組み合わせ | 確認的因子分析 | 探索的因子分析 |
+|---|---:|---:|
+| 社会的サポートとストレス | −0.398 | −0.394 |
+| 社会的サポートと生活満足度 | 0.536 | 0.525 |
+| ストレスと生活満足度 | −0.462 | −0.462 |
+
+2つの分析の因子間相関はほぼ同じです。確認的因子分析では、他の因子への因子負荷量を0に固定しました。探索的因子分析でも他の因子への因子負荷量は絶対値0.05未満だったので、0に固定しても結果はほとんど変わりませんでした。
+
+### 適合度指標の読み方
+
+今回のモデルの適合度指標は次のとおりです。
+
+| 指標 | 値 | 目安 |
+|---|---|---|
+| χ²値 | 106.190（自由度87、p値0.079） | p値が0.05以上 |
+| CFI | 0.997 | 0.90以上（厳しい基準では0.95以上） |
+| TLI | 0.996 | 0.90以上（厳しい基準では0.95以上） |
+| RMSEA | 0.015（90%信頼区間0.000〜0.024） | 0.05以下 |
+| SRMR | 0.018 | 0.08以下 |
+
+χ²検定のp値は0.079で、5%水準で有意ではありません。モデルとデータのずれは、偶然の範囲を超えるとは言えません。CFI・TLI・RMSEA・SRMRも、すべて目安を満たしています。3つの因子を置いたモデルは、データによく当てはまると言えます。
+
+ただし、p値が0.05以上でも、モデルが正しいことが示されたわけではありません。χ²検定で分かるのは、ずれが偶然の範囲を超えるかどうかだけです。また、χ²値は人数が多いほど大きくなりやすく、実際の研究では小さなずれでも有意になることがよくあります。そのため、χ²検定だけで判断せず、他の指標も合わせて読みます。
+
+AIC（41225.286）とBIC（41387.242）は、1つのモデルの値だけでは良し悪しを判断できません。次の節で、因子の数が違うモデルと比べるときに使います。
+
+::: {.callout-note collapse="true" title="このデータの作り方と推定値"}
+模擬調査データの回答は、実際に人に尋ねたものではありません。3つの因子を持つモデルに沿って、乱数から作ったものです。15の質問への回答は、それぞれの尺度の因子だけから作りました。他の因子への因子負荷量を0に固定した今回のモデルは、データの作り方と同じ形です。
+
+回答を作るときに決めた因子負荷量と今回の標準化推定値は次のとおりです。決めた値は3つの尺度で共通です。
+
+| 質問 | 作るときに決めた値 | 社会的サポート | ストレス | 生活満足度 |
+|---|---:|---:|---:|---:|
+| 1番 | 0.80 | 0.736 | 0.792 | 0.789 |
+| 2番 | 0.75 | 0.716 | 0.703 | 0.754 |
+| 3番 | 0.70 | 0.688 | 0.671 | 0.683 |
+| 4番 | 0.85 | 0.810 | 0.812 | 0.842 |
+| 5番 | 0.65 | 0.615 | 0.581 | 0.651 |
+
+推定値はどれも、決めた値より少し小さくなりました。連続的な値として作った回答を5段階に区切って記録したためです。区切ると回答の細かな違いが失われ、質問どうしの相関が小さくなります。回答を順序のあるカテゴリとして扱う推定方法を使うと、社会的サポートの推定値は0.645〜0.848になり、決めた値に近づきます。
+
+実際の調査では、作るときに決めた値は分かりません。生成に使ったプログラムは、[模擬調査データ](../data/mock-survey.qmd#sec-advanced)のページの「発展（任意）：模擬データを作り直す」からダウンロードできます。
+:::
+
+## 因子の数が違うモデルとの比較 {#sec-model-change}
+
+3つの因子を置いたモデルは目安を満たしました。しかし、因子の数が少ないモデルでも同じように当てはまるなら、3つの因子に分ける理由は弱くなります。そこで、因子の数を減らした2つのモデルを推定し、適合度指標を比べます。
+
+1. 2因子モデル：社会的サポートと生活満足度の10問を1つの因子で測り、ストレスの5問を別の因子で測る。[探索的因子分析](../factor-analysis/exploratory-factor-analysis.qmd)で因子の数を2にしたときに、この2つの尺度の質問が1つの因子にまとまりました。
+2. 1因子モデル：15問すべてを1つの因子で測る。
+
+### AIへの指示
+
+[第[-@sec-prompt]節（AIへの指示例）](#sec-prompt)と同じ会話に続けて、次のように依頼します。3つのモデルの適合度指標を1つの表に並べてもらうと、比べやすくなります。
+
+::: {.callout-tip title="AIへの指示例（続き）"}
+```{.default .prompt}
+続けて、比較のため2つのモデルを推定してください。
+1つ目は2因子のモデルです。社会的サポートと生活満足度の10列を1つの因子support_satisfactionで測り、ストレスの5列を因子stressで測ります。2つの因子の間の相関は推定してください。モデルをmodel_2、結果をfit_2に保存してください。
+2つ目は1因子のモデルです。15列すべてを1つの因子generalで測ります。モデルをmodel_1、結果をfit_1に保存してください。
+どちらもlavaan::cfa()で、推定方法は既定のままにしてください。
+最後に、fit、fit_2、fit_1の適合度指標を比べる表を作ってください。lavaan::fitMeasures()でchisq、df、pvalue、cfi、tli、rmsea、srmr、aic、bicを取り出し、3つのモデルを行に並べて小数第3位まで表示してください。
+```
+:::
+
+::: {.callout-caution collapse="true" title="参照コードと出力（実行してから開く）"}
+
+2因子モデルでは、社会的サポートと生活満足度の10問を1つの因子 `support_satisfaction` で測ります。
+
+```{r}
+#| label: cfa-model-2
+model_2 <- '
+  support_satisfaction =~ support_1 + support_2 + support_3 + support_4 +
+    support_5_r + life_satisfaction_1 + life_satisfaction_2 +
+    life_satisfaction_3 + life_satisfaction_4 + life_satisfaction_5_r
+  stress =~ stress_1 + stress_2 + stress_3 + stress_4 + stress_5_r
+'
+fit_2 <- lavaan::cfa(model_2, data = cfa_data)
+```
+
+1因子モデルでは、15問すべてを1つの因子 `general` で測ります。
+
+```{r}
+#| label: cfa-model-1
+model_1 <- '
+  general =~ support_1 + support_2 + support_3 + support_4 + support_5_r +
+    stress_1 + stress_2 + stress_3 + stress_4 + stress_5_r +
+    life_satisfaction_1 + life_satisfaction_2 + life_satisfaction_3 +
+    life_satisfaction_4 + life_satisfaction_5_r
+'
+fit_1 <- lavaan::cfa(model_1, data = cfa_data)
+```
+
+`lavaan::fitMeasures()` は、推定結果から適合度指標を取り出す関数です。2つ目に、取り出す指標の名前を指定します。3つのモデルの値を `rbind()` で行に並べ、`round()` で小数第3位までに丸めます。
+
+```{r}
+#| label: cfa-fit-table
+fit_indices <- c("chisq", "df", "pvalue", "cfi", "tli", "rmsea", "srmr",
+                 "aic", "bic")
+fit_table <- rbind(three = lavaan::fitMeasures(fit, fit_indices),
+                   two = lavaan::fitMeasures(fit_2, fit_indices),
+                   one = lavaan::fitMeasures(fit_1, fit_indices))
+round(fit_table, 3)
+```
+
+行の名前の `three`・`two`・`one` は、それぞれ3因子・2因子・1因子のモデルです。
+
+:::
+
+::: {.callout-important title="検証チェックリスト"}
+- [ ] 表の `df` は、上から87・89・90か。
+- [ ] 表の `chisq` は、上から約106.190・1176.174・2374.212か。
+- [ ] 表の `cfi` は、上から約0.997・0.825・0.632か。
+:::
+
+`df` が違う場合は、モデルの式で因子に割り当てた質問を確かめてください。2因子モデルの `df` が90になる場合は、2つの因子の間の相関を0に固定しています。
+
+### 比較の結果
+
+3つのモデルの適合度指標を並べると、次のようになります。
+
+| モデル | χ²値（自由度） | CFI | TLI | RMSEA | SRMR | AIC | BIC |
+|---|---|---:|---:|---:|---:|---:|---:|
+| 3因子 | 106.190（87） | 0.997 | 0.996 | 0.015 | 0.018 | 41225.3 | 41387.2 |
+| 2因子 | 1176.174（89） | 0.825 | 0.794 | 0.111 | 0.081 | 42291.3 | 42443.4 |
+| 1因子 | 2374.212（90） | 0.632 | 0.571 | 0.159 | 0.121 | 43487.3 | 43634.5 |
+
+2因子モデルと1因子モデルは、χ²検定のp値がどちらも0.001未満です。CFIとTLIは0.90を下回り、RMSEAは0.10を超えています。SRMRも0.08を超えており、どちらのモデルも目安を満たしません。AICとBICは、3因子モデルが最も小さくなりました。
+
+2因子モデルでは、社会的サポートの質問と生活満足度の質問の相関も、同じ1つの因子から生じると考えます。因子が1つなら、尺度の中の質問どうしの相関と尺度の間の質問の相関は、同じくらいの大きさになるはずです。しかし実際のデータでは、尺度の間の相関（0.21〜0.38）は尺度の中の相関（0.40〜0.67）より小さくなっています。1つの因子ではこの違いを再現できません。
+
+探索的因子分析では、平行分析などの基準とまとまった質問の内容から、因子の数を3と決めました。確認的因子分析でも、3因子のモデルだけが目安を満たし、AICとBICも最も小さくなりました。2つの分析の結果は一致しています。
+
+### この結果から言えないこと
+
+今回は、探索的因子分析で見つけた構造を同じデータの確認的因子分析で確かめました。同じデータで探した構造は、そのデータに当てはまりやすくなります。実際の研究では、構造を探したデータとは別のデータで確認的因子分析を行います。
+
+比べたのは3つのモデルだけです。3因子モデルが目安を満たしても、同じように当てはまる別のモデルがないとは言えません。目安を満たすことと正しいモデルであることの違いは、「[第[-@sec-exercises]節（練習問題）](#sec-exercises)」の問1で確かめます。
+
+本文の分析はここまでです。続いて、「[第[-@sec-exercises]節（練習問題）](#sec-exercises)」に取り組んでください。
+
+## 練習問題 {#sec-exercises}
+
+### 問1：SEMの基礎のモデルの適合度を確かめる
+
+[SEMの基礎](sem-basics.qmd)では、モデルの適合度を確かめていませんでした。そのモデルと矢印を1本除いたモデルを推定し、適合度を比べます。
+
+- モデルA：SEMの基礎の本文と同じモデル。
+- モデルB：モデルAから、社会的サポートから生活満足度への矢印（`c`）を除いたモデル。生活満足度の構造方程式は `life_satisfaction ~ stress + age` になる。
+
+データは本文と同じ `cfa_data` を使います。`cfa_data` には年齢 `age` の列も入っています。構造方程式を含むモデルなので、`lavaan::sem()` で推定してください。SEMの基礎の「[AIへの指示例](sem-basics.qmd#sec-prompt)」とこのページの「[第[-@sec-model-change]節（因子の数が違うモデルとの比較）](#sec-model-change)」の指示を参考に、AIにコードを依頼してください。推定した結果は `fit_a` と `fit_b` に保存します。
+
+モデルBは、モデルAの矢印の係数を0に固定したモデルと同じです。このような2つのモデルは、χ²値の差を検定して比べられます。この検定は、`lavaan::lavTestLRT()` に2つの推定結果を指定して行います。
+
+```{.r}
+lavaan::lavTestLRT(fit_a, fit_b)
+```
+
+適合度指標と検定の結果を表示し、次の3点を説明してください。
+
+1. モデルAとモデルBは、それぞれ適合度指標の目安を満たしているでしょうか。
+2. χ²値の差の検定とAIC・BICでは、どちらのモデルの当てはまりが良いと言えるでしょうか。
+3. このデータは、社会的サポートから生活満足度への矢印がある仕組みで作りました（SEMの基礎の「このデータの作り方と推定値」）。1と2の結果から、適合度指標の目安を満たすことについて何が言えるでしょうか。
+
+### 問2：結果を説明する
+
+本文の結果を見た友人が、次のように言ったとします。1因子モデルの因子負荷量は、`lavaan::summary(fit_1, standardized = TRUE)` で確かめられます。
+
+> 3因子モデルはχ²検定のp値が0.079で、有意にならなかった。だから、3因子モデルが正しいことが証明されたね。それに、1因子モデルでも因子負荷量はすべて有意だから、1因子モデルでも十分に当てはまっているね。
+
+この2つの文は、それぞれどこが本文の結果と合わないでしょうか。本文の数値を使って3〜4文で説明してください。
+
+### 問3：動くコードが指示どおりかを確かめる {#exercise-check-code}
+
+[第[-@sec-prompt]節（AIへの指示例）](#sec-prompt)の指示を送ったところ、推定の部分が次のようになったコードが返ってきたとします。モデルの式は本文と同じです。
+
+```{.r}
+fit <- lavaan::cfa(model, data = cfa_data, orthogonal = TRUE)
+lavaan::summary(fit, standardized = TRUE, fit.measures = TRUE)
+```
+
+エラーなく実行でき、因子負荷量の `Std.all` は本文と同じく約0.58〜0.84の範囲にあります。このコードは指示とどこが違うでしょうか。出力のどこを見れば気づけるかも答えてください。
+
+::: {.callout-note collapse="true" title="解答と確認のポイント（自分で解いてから開く）"}
+
+#### 問1
+
+モデルAはSEMの基礎の本文と同じ式です。間接効果と総合効果の定義は適合度に影響しないので、ここでは省いています。
+
+```{r}
+#| label: cfa-ex-model-a
+model_a <- '
+  support =~ support_1 + support_2 + support_3 + support_4 + support_5_r
+  stress =~ stress_1 + stress_2 + stress_3 + stress_4 + stress_5_r
+  life_satisfaction =~ life_satisfaction_1 + life_satisfaction_2 +
+    life_satisfaction_3 + life_satisfaction_4 + life_satisfaction_5_r
+
+  support ~ age
+  stress ~ support
+  life_satisfaction ~ support + stress + age
+'
+fit_a <- lavaan::sem(model_a, data = cfa_data)
+```
+
+モデルBは、生活満足度の構造方程式から `support` を除きます。
+
+```{r}
+#| label: cfa-ex-model-b
+model_b <- '
+  support =~ support_1 + support_2 + support_3 + support_4 + support_5_r
+  stress =~ stress_1 + stress_2 + stress_3 + stress_4 + stress_5_r
+  life_satisfaction =~ life_satisfaction_1 + life_satisfaction_2 +
+    life_satisfaction_3 + life_satisfaction_4 + life_satisfaction_5_r
+
+  support ~ age
+  stress ~ support
+  life_satisfaction ~ stress + age
+'
+fit_b <- lavaan::sem(model_b, data = cfa_data)
+```
+
+本文と同じ `fit_indices` を使い、2つのモデルの適合度指標を取り出して並べます。
+
+```{r}
+#| label: cfa-ex-fit-table
+round(rbind(model_a = lavaan::fitMeasures(fit_a, fit_indices),
+            model_b = lavaan::fitMeasures(fit_b, fit_indices)), 3)
+```
+
+```{r}
+#| label: cfa-ex-lrt
+lavaan::lavTestLRT(fit_a, fit_b)
+```
+
+`Chisq diff` がχ²値の差、`Df diff` が自由度の差、`Pr(>Chisq)` がp値です。`RMSEA` の列はχ²値の差から求めた値で、この問では使いません。
+
+1つ目の説明の例：モデルAのχ²値は116.997（自由度100、p値0.118）です。CFIは0.997、TLIは0.997、RMSEAは0.013、SRMRは0.018です。すべての指標が目安を満たしています。モデルBは、χ²値が191.943（自由度101）で、p値は0.001未満です。一方で、CFIは0.986、TLIは0.983、RMSEAは0.030、SRMRは0.053です。χ²検定以外の4つの指標は目安を満たしています。
+
+2つ目の説明の例：χ²値の差は74.947（自由度1）で、p値は0.001未満です。矢印を除くと、モデルとデータのずれが有意に大きくなります。AICはモデルAが40995.6、モデルBが41068.5です。BICはモデルAが41167.3、モデルBが41235.4です。どちらもモデルAのほうが小さく、モデルAのほうが当てはまりが良いと言えます。
+
+3つ目の説明の例：このデータは社会的サポートから生活満足度への矢印がある仕組みで作ったので、矢印を除いたモデルBは正しいモデルではありません。それでも、CFI・TLI・RMSEA・SRMRは目安を満たしました。適合度指標の目安を満たしても、モデルが正しいとは限りません。矢印があるかどうかは、矢印のあるモデルとないモデルを比べると分かります。
+
+モデルBの指標が目安を満たしたのは、モデルの多くの部分が15問と因子の関係を表す測定方程式だからです。構造方程式の矢印が1本違っても、モデル全体のずれを表す指標は大きくは変わりませんでした。解説動画でも、適合度指標は構造モデルの検証には必ずしも適していないと説明しています。構造方程式の矢印があるかどうかは、2つ目の説明の例のように、矢印のあるモデルとないモデルのχ²値の差を検定して確かめます。
+
+#### 問2
+
+1つ目の文は、χ²検定で分かることを取り違えています。p値が0.05以上でも、ずれが偶然の範囲を超えるとは言えないだけで、モデルが正しいことは証明されません。同じように当てはまる別のモデルがある可能性も残ります。
+
+2つ目の文は、因子負荷量の検定とモデルの当てはまりを取り違えています。1因子モデルの因子負荷量はすべてp値が0.001未満で、`Std.all` は絶対値で0.40〜0.74です。しかし、CFIは0.632、RMSEAは0.159、SRMRは0.121です。どれも目安を大きく外れています。
+
+説明の例：3因子モデルのχ²検定のp値0.079は、ずれが偶然の範囲を超えるとは言えないことを示すだけで、モデルが正しいことの証明にはなりません。1因子モデルの因子負荷量はすべて有意ですが、これは因子負荷量が0でないことを示すだけです。1因子モデルのCFIは0.632、RMSEAは0.159、SRMRは0.121です。どれも目安を満たしません。15問の相関をうまく再現できておらず、十分に当てはまっているとは言えません。
+
+#### 問3
+
+指示と違うのは `orthogonal = TRUE` が加わっている点です。これは因子間相関をすべて0に固定する指定です。指示では、3つの因子の間の相関を推定するよう依頼しました。
+
+```{r}
+#| label: cfa-ex-orthogonal
+fit_orthogonal <- lavaan::cfa(model, data = cfa_data, orthogonal = TRUE)
+round(lavaan::fitMeasures(fit_orthogonal, c("npar", fit_indices)), 3)
+```
+
+`npar` は推定した値の数です。
+
+気づける箇所は3つあります。1つ目は `Covariances` の表です。`Estimate` と `Std.all` はすべて0.000で、標準誤差やp値は表示されません。推定した値ではなく、0に固定した値だからです。2つ目は、`Number of model parameters` が本文の33より3つ少ない30になり、`Degrees of freedom` が87から90に増えていることです。3つ目は適合度指標です。χ²値は557.493、RMSEAは0.072、SRMRは0.198です。どれも本文のモデルより大きく悪化します。
+
+実際のデータでは3つの因子が相関しているので、相関を0に固定すると、異なる尺度の質問の間の相関を再現できません。そのため、データの相関とモデルの相関の差を表すSRMRが特に大きくなります。CFIは0.925で、0.90以上という目安だけを見ると満たしてしまいます。1つの指標だけで判断せず、複数の指標と出力の表を確かめてください。
+
+:::
