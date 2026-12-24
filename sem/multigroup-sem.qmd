@@ -1,18 +1,17 @@
 ---
 title: "多母集団同時分析"
-description: "同じモデルを複数のグループで同時に推定し、因子負荷量や係数がグループの間で等しいかを確かめます。lavaanで等値制約を置いたモデルを比べます。練習問題では同値モデルも扱います。"
-date: 2026-12-23
+description: "同じモデルを複数のグループで同時に推定し、因子負荷量などがグループの間で等しいかを確かめます。lavaanで等値制約を置いたモデルを比べます。練習問題では同値モデルを扱います。"
+date: 2026-12-24
 format: html
-draft: true
 ---
 
 ## 目的 {#sec-purpose}
 
 [SEMの基礎](sem-basics.qmd)では、社会的サポート・ストレス・生活満足度の関係を1,000人全員のデータで推定しました。しかし、因子どうしの関係の強さは、住んでいる地域や性別などのグループによって違うかもしれません。
 
-このページでは、同じモデルを2つの地域で同時に推定し、因子負荷量や構造方程式の係数が地域の間で等しいかを確かめます。このような分析を多母集団同時分析と呼びます。分析のコードはAIに作ってもらい、自分のPositronで実行して確かめましょう。
+このページでは、同じモデルを2つの地域で同時に推定し、因子負荷量や質問の切片が地域の間で等しいかを確かめます。そのうえで、構造方程式の係数を地域の間で比べます。このような分析を多母集団同時分析と呼びます。分析のコードはAIに作ってもらい、自分のPositronで実行して確かめましょう。
 
-「[第[-@sec-path-equal]節（係数を地域でそろえたモデルとの比較）](#sec-path-equal)」までを読んで実行し、「[第[-@sec-exercises]節（練習問題）](#sec-exercises)」に取り組んでください。練習問題では、解説動画で説明した同値モデルも確かめます。
+「[第[-@sec-interpretation]節（結果の解釈）](#sec-interpretation)」までを読んで実行し、「[第[-@sec-exercises]節（練習問題）](#sec-exercises)」に取り組んでください。練習問題では、解説動画で説明した同値モデルを確かめます。
 
 ## 準備 {#sec-setup}
 
@@ -37,10 +36,10 @@ Moodleで指定された解説動画を確認してください。
 知りたいことは次の2つです。
 
 1. 15の質問は、2つの地域で同じように3つの因子を測れているか。
-2. 因子どうしの関係の強さは、2つの地域で等しいか。
+2. 因子どうしの関係の強さは、2つの地域でどの程度違うか。
 
 ::: {.callout-note title="模擬データについて"}
-実際の調査の結果ではありません。質問文は授業用に作成したもので、社会的サポートやストレス、生活満足度を適切に測れるかどうかは検証していません。地域による違いをどのように作ったかは「[第[-@sec-path-equal]節（係数を地域でそろえたモデルとの比較）](#sec-path-equal)」の折りたたみで説明します。欠損値はありません。
+実際の調査の結果ではありません。質問文は授業用に作成したもので、社会的サポートやストレス、生活満足度を適切に測れるかどうかは検証していません。欠損値はありません。
 :::
 
 ### ファイルとRの準備
@@ -115,7 +114,7 @@ table(mg_data$region)
 
 多母集団同時分析とは、同じ形のモデルを複数のグループに当てはめ、すべてのグループを同時に推定する方法です。グループごとに別々に推定する方法と違い、「この係数は2つのグループで等しい」という仮定を置いたモデルも推定できます。この仮定を等値制約と呼びます。
 
-等値制約を置いたモデルと置かないモデルを比べると、その係数がグループの間で等しいと言えるかを確かめられます。等値制約を置いても当てはまりがほとんど悪くならなければ、係数は等しいと考えてよいことになります。当てはまりがはっきり悪くなれば、係数はグループによって違うと考えます。
+等値制約を置いたモデルと置かないモデルを比べると、その値をグループの間で等しいとしてよいかを確かめられます。等値制約を置いても当てはまりがほとんど悪くならなければ、等値制約を置いたモデルを使います。当てはまりがはっきり悪くなれば、その値はグループによって違うと考えます。
 
 今回のモデルは、[SEMの基礎](sem-basics.qmd)の本文と同じ形です。3つの因子をそれぞれ5つの質問で測り、因子と年齢の間に5本の矢印を引きます。間接効果と総合効果の定義は、このページでは使わないので省きます。
 
@@ -137,7 +136,7 @@ table(mg_data$region)
 
 因子負荷量が等しければ、因子が1高いときの回答の違いは2つのグループで同じです。このとき、因子どうしの関係を表す係数をグループの間で比べられます。切片も等しければ、因子の平均もグループの間で比べられます。
 
-厳密な測定不変モデル（誤差の分散も等しいとする）と因子の平均も等しいとするモデルは、「[第[-@sec-exercises]節（練習問題）](#sec-exercises)」の問2で推定します。
+解説動画で紹介した残りの2つ（厳密な測定不変モデルと全パラメータが等しいモデル）は、このページでは扱いません。
 
 ### モデルの比べ方
 
@@ -147,6 +146,8 @@ AICとBICも合わせて比べます。等値制約を置くと推定する値�
 
 ::: {.callout-note title="解説動画の補足"}
 解説動画「多母集団同時分析」では、χ²値は制約が多いほど大きくなるので参考程度にすると説明しています。等値制約を置くとχ²値が大きくなるのはそのとおりです。このページでは、大きくなった分が偶然の範囲を超えるかどうかをχ²値の差の検定で確かめます。
+
+動画で「全パラメータが等しいモデル」と呼んでいるモデルでも、因子の分散や因子どうしの関係はグループごとに推定されます。このモデルが採用できても、グループを1つにまとめて分析してよいとは限りません。
 :::
 
 ### 今回の仕様
@@ -181,7 +182,7 @@ regionをグループにして、lavaan::sem()で次の3つのモデルを推定
 1つ目は等値制約のない配置不変モデルで、結果をfit_configに保存します。
 2つ目は因子負荷量を地域の間で等しいとする弱測定不変モデルで、group.equal = "loadings"を指定し、結果をfit_weakに保存します。
 3つ目は因子負荷量と切片を等しいとする強測定不変モデルで、group.equal = c("loadings", "intercepts")を指定し、結果をfit_strongに保存します。
-3つの結果の適合度指標を比べる表を作ってください。lavaan::fitMeasures()でchisq、df、pvalue、cfi、tli、rmsea、srmr、aic、bicを取り出し、3つのモデルを行に並べて小数第3位まで表示してください。
+3つの結果の適合度指標を比べる表を作ってください。指標の名前chisq、df、pvalue、cfi、tli、rmsea、srmr、aic、bicは、fit_indicesという名前の文字列ベクトルに保存してください。lavaan::fitMeasures()でこれらの指標を取り出し、3つのモデルを行に並べて小数第3位まで表示してください。
 lavaan::lavTestLRT()に3つの結果を渡して、χ²値の差の検定も表示してください。
 最後に、lavaan::summary()でfit_strongの結果を表示し、標準化推定値も表示（standardized = TRUE）してください。
 mg_dataを変更せず、列の追加や削除、逆転処理のやり直し、地域ごとのデータの分割はしないでください。
@@ -271,7 +272,7 @@ lavaan::summary(fit_strong, standardized = TRUE)
 |---|---|
 | `Number of equality constraints` | 等値制約の数 |
 | `Number of observations per group` | グループごとの分析人数 |
-| `Test statistic for each group` | χ²値のうち、それぞれのグループから生じた分 |
+| `Model Test User Model` | χ²値とその検定。`Test statistic for each group` は、χ²値のうちそれぞれのグループから生じた分です。`Browne's residual` で始まる部分は別の方法による検定で、このページでは使いません |
 | `Group 1 [A]` | 地域Aの推定値 |
 | `Group 2 [B]` | 地域Bの推定値 |
 
@@ -279,19 +280,21 @@ lavaan::summary(fit_strong, standardized = TRUE)
 
 `(.p2.)` や `(.40.)` のような括弧は、`lavaan` が自動で付けたラベルです。2つのグループで同じラベルが付いている値には、等値制約が置かれています。強測定不変モデルでは、因子負荷量と質問の切片の `Estimate` が2つのグループで同じ値になっています。
 
-`Group 2 [B]` の `Intercepts` の最後には、`.support`・`.stress`・`.lf_stsf` という因子の行が3つあります。`.lf_stsf` は `life_satisfaction` を縮めた表示です。これは、地域Aを0としたときの地域Bの因子の切片です。切片に等値制約を置いたモデルでは、因子の平均の違いをこの値として推定できます。
+`Group 2 [B]` の `Intercepts` の最後には、`.support`・`.stress`・`.lf_stsf` という因子の行が3つあります。`.lf_stsf` は `life_satisfaction` を縮めた表示です。3つの因子にはどれも矢印が向かっているので、この値は因子の平均ではなく、構造方程式の切片です。地域Aの切片を0としたときの値で、このページでは使いません。
 
 :::
 
 ## 検証チェックリスト {#sec-checks}
 
 ::: {.callout-important title="検証チェックリスト"}
+- [ ] `fit_strong` の出力の最初の行は `lavaan 0.7-4 ended normally after 96 iterations` のように `ended normally` を含むか（バージョンと反復の回数は違ってもよい）。
 - [ ] `Number of observations per group` は `A` も `B` も500か。
 - [ ] 適合度指標の表の `df` は、上から200・212・224か。
 - [ ] 表の `chisq` は、上から約236.320・245.303・256.162か。
 - [ ] 表の `cfi` は3つとも約0.994〜0.995、`rmsea` は約0.017〜0.019か。
 - [ ] `lavaan::lavTestLRT()` の `Chisq diff` は約8.982と約10.860、`Df diff` はどちらも12か。
 - [ ] `fit_strong` の出力で、`Number of model parameters` は103、`Number of equality constraints` は27か。
+- [ ] `fit_strong` の `Latent Variables` で、各因子の5番目の質問は `sppr_5_`・`strs_5_`・`lf_s_5_` と表示されているか（`_r` の付いた列を縮めた表示）。因子負荷量の `Estimate` はすべて正の値か。
 - [ ] `fit_strong` の因子負荷量と質問の切片は、`Estimate` が2つのグループで同じ値か。
 - [ ] `fit_strong` の `Regressions` にある `life_satisfaction ~` の下の `stress` の `Estimate` は、地域Aが約−0.172で地域Bが約−0.422か。
 :::
@@ -318,7 +321,7 @@ lavaan::summary(fit_strong, standardized = TRUE)
 | 弱測定不変 | 245.303（212） | 0.995 | 0.994 | 0.018 | 0.029 | 41059.7 | 41491.6 |
 | 強測定不変 | 256.162（224） | 0.995 | 0.995 | 0.017 | 0.030 | 41046.6 | 41419.6 |
 
-まず、配置不変モデルを見ます。CFI・TLI・RMSEA・SRMRはどれも目安を満たしており、同じ形のモデルが2つの地域の両方によく当てはまっています。χ²検定のp値は0.040で5%水準では有意ですが、他の指標と合わせて読むと、当てはまりは良いと言えます。
+まず、配置不変モデルを見ます。χ²検定のp値は0.040で、5%水準では有意です。CFI・TLI・RMSEA・SRMRはどれも目安を満たしているので、モデル全体の当てはまりは良いと判断します。
 
 次に、等値制約を増やしたときの変化を見ます。χ²値の差の検定の結果は次のとおりです。
 
@@ -329,7 +332,7 @@ lavaan::summary(fit_strong, standardized = TRUE)
 
 因子負荷量を等しいとしても、さらに切片を等しいとしても、χ²値の差は有意ではありません。AICとBICは、等値制約を増やすたびに小さくなりました。CFIなどの指標もほとんど変わりません。
 
-この結果から、因子負荷量と質問の切片は2つの地域で等しいと考えてよいと言えます。15の質問は、どちらの地域でも同じように3つの因子を測れています。そこで、強測定不変モデルを使って因子どうしの関係を地域の間で比べます。
+この結果から、因子負荷量と質問の切片を2つの地域で等しいとしても、当てはまりは悪くならないと言えます。ただし、[確認的因子分析](confirmatory-factor-analysis.qmd)のχ²検定と同じく、有意でないことは等しいことが示されたという意味ではありません。ここでは強測定不変モデルを採用し、15の質問はどちらの地域でも同じように3つの因子を測れているとみなします。そのうえで、因子どうしの関係を地域の間で比べます。
 
 ### 地域ごとの構造方程式の係数
 
@@ -347,114 +350,7 @@ lavaan::summary(fit_strong, standardized = TRUE)
 
 5つの係数のうち4つは、2つの地域でほぼ同じ値です。違いが大きいのは、ストレスから生活満足度への係数です。地域Aは−0.172、地域Bは−0.422で、地域Bのほうが絶対値で2倍以上あります。どちらの地域でもストレスが高い人ほど生活満足度が低くなりますが、その関係は地域Bのほうが強く見えます。
 
-ただし、推定値が違って見えるだけでは、係数が地域によって違うとは言えません。推定値には標本による誤差があるからです。次の節で、この係数を2つの地域で等しいとしたモデルを推定し、比べて確かめます。
-
-`Group 2 [B]` の `Intercepts` にある因子の切片は、3つともp値が0.05以上です。因子の平均には、地域による違いは見られません。
-
-## 係数を地域でそろえたモデルとの比較 {#sec-path-equal}
-
-ストレスから生活満足度への係数が地域によって違うかを確かめます。強測定不変モデルに、この係数だけを2つの地域で等しいとする等値制約を加えたモデルを推定し、強測定不変モデルと比べます。
-
-### ラベルで等値制約を置く
-
-`group.equal` は、因子負荷量など同じ種類の値をまとめて等しくする指定です。特定の係数1つだけを等しくするには、ラベルを使います。
-
-多母集団同時分析では、`c(b1, b2) * stress` のようにグループの数だけラベルを並べます。1つ目のラベルが地域A、2つ目が地域Bの係数に付きます。2つのグループに同じラベルを付けると、その係数は等しいと固定されます。
-
-```{.r}
-life_satisfaction ~ support + c(b, b) * stress + age
-```
-
-この式では、ストレスから生活満足度への係数に、どちらの地域でも `b` というラベルが付きます。
-
-### AIへの指示
-
-[第[-@sec-prompt]節（AIへの指示例）](#sec-prompt)と同じ会話に続けて、次のように依頼します。
-
-::: {.callout-tip title="AIへの指示例（続き）"}
-```{.default .prompt}
-続けて、stressからlife_satisfactionへの係数だけを2つの地域で等しいとしたモデルを推定してください。
-modelの構造方程式のstressの前に c(b, b) * を付けたモデルを作り、model_equalという名前で保存してください。ほかの式はmodelと同じにしてください。
-group = "region"とgroup.equal = c("loadings", "intercepts")を指定してlavaan::sem()で推定し、結果をfit_equalに保存してください。
-lavaan::lavTestLRT()でfit_strongとfit_equalを比べてください。
-fit_strongとfit_equalの適合度指標（chisq、df、pvalue、cfi、tli、rmsea、srmr、aic、bic）も表に並べてください。
-```
-:::
-
-::: {.callout-caution collapse="true" title="参照コードと出力（実行してから開く）"}
-
-`model` と違うのは、最後の構造方程式の `c(b, b) *` だけです。
-
-```{r}
-#| label: mg-model-equal
-model_equal <- '
-  # 測定方程式
-  support =~ support_1 + support_2 + support_3 + support_4 + support_5_r
-  stress =~ stress_1 + stress_2 + stress_3 + stress_4 + stress_5_r
-  life_satisfaction =~ life_satisfaction_1 + life_satisfaction_2 +
-    life_satisfaction_3 + life_satisfaction_4 + life_satisfaction_5_r
-
-  # 構造方程式
-  support ~ age
-  stress ~ support
-  life_satisfaction ~ support + c(b, b) * stress + age
-'
-fit_equal <- lavaan::sem(model_equal, data = mg_data, group = "region",
-                         group.equal = c("loadings", "intercepts"))
-```
-
-```{r}
-#| label: mg-equal-lrt
-lavaan::lavTestLRT(fit_strong, fit_equal)
-```
-
-```{r}
-#| label: mg-equal-table
-round(rbind(strong = lavaan::fitMeasures(fit_strong, fit_indices),
-            equal = lavaan::fitMeasures(fit_equal, fit_indices)), 3)
-```
-
-:::
-
-::: {.callout-important title="検証チェックリスト"}
-- [ ] `fit_equal` の `df` は225で、`fit_strong` より1つ多いか。
-- [ ] `lavaan::lavTestLRT()` の `Chisq diff` は約13.990、`Df diff` は1か。
-- [ ] `lavaan::summary(fit_equal)` で確かめると、`life_satisfaction ~` の下の `stress` に `(b)` が付き、`Estimate` は2つの地域とも約−0.308か。
-:::
-
-`df` が229になる場合は、AIが `group.equal` に `"regressions"` を加えています。これは構造方程式の5つの係数をすべて等しくする指定です。この違いは「[第[-@sec-exercises]節（練習問題）](#sec-exercises)」の問3で確かめます。
-
-### 比較の結果
-
-| モデル | χ²値（自由度） | CFI | RMSEA | SRMR | AIC | BIC |
-|---|---|---:|---:|---:|---:|---:|
-| 強測定不変 | 256.162（224） | 0.995 | 0.017 | 0.030 | 41046.6 | 41419.6 |
-| 係数を等しいとしたモデル | 270.152（225） | 0.993 | 0.020 | 0.036 | 41058.6 | 41426.7 |
-
-χ²値の差は13.990（自由度1）で、p値は0.001未満です。ストレスから生活満足度への係数を等しいとすると、モデルとデータのずれが有意に大きくなります。AICとBICも、係数を等しいとしたモデルのほうが大きくなりました。
-
-この結果から、ストレスから生活満足度への係数は2つの地域で違うと言えます。係数を等しいとしないモデルを採用し、地域Aでは−0.172、地域Bでは−0.422と報告します。
-
-係数を等しいとしたモデルも、CFIは0.993でRMSEAは0.020です。適合度指標の目安は満たしています。目安を満たすかどうかだけを見ていると、この違いには気づけません。[確認的因子分析](confirmatory-factor-analysis.qmd)の練習問題と同じく、モデルどうしを比べることで違いが分かります。
-
-::: {.callout-note collapse="true" title="このデータの作り方と推定値"}
-模擬調査データは、ストレスから生活満足度への係数だけが地域によって違うように作りました。作るときに決めた値は、地域Aが−0.2、地域Bが−0.5です。ほかの係数と因子負荷量、回答を5段階に区切る位置は2つの地域で共通です。
-
-| 地域 | 作るときに決めた値 | 今回の推定値（`Estimate`） | 標準化推定値（`Std.all`） |
-|---|---:|---:|---:|
-| A | −0.2 | −0.172 | −0.170 |
-| B | −0.5 | −0.422 | −0.408 |
-
-推定値は、決めた値に近い大きさになりました。測定不変性が成り立ち、この係数だけに地域差があるという本文の結果は、データの作り方と一致しています。
-
-実際の調査では、作るときに決めた値は分かりません。生成に使ったプログラムは、[模擬調査データ](../data/mock-survey.qmd#sec-advanced)のページの「発展（任意）：模擬データを作り直す」からダウンロードできます。
-:::
-
-### この結果から言えないこと
-
-係数が地域によって違うことは分かりましたが、なぜ違うのかはこの分析からは分かりません。地域Bではストレスが生活満足度に強く影響するのかもしれませんし、2つの地域で住んでいる人の職業や家族構成が違うのかもしれません。理由を調べるには、地域の違いを説明できそうな変数を加えた分析や、別の調査が必要です。
-
-今回は、推定値を見てから違いの大きい係数を選んで検定しました。結果を見てから検定する係数を選ぶと、偶然の違いを意味のある違いと判断しやすくなります。実際の研究では、どの係数を比べるかを分析の前に決めておきます。
+ただし、推定値が違って見えるだけでは、係数が地域によって違うとは言えません。推定値には標本による誤差があるからです。確かめるには、この係数だけを2つの地域で等しいとしたモデルを推定し、強測定不変モデルとχ²値の差の検定で比べます。
 
 矢印の向きが仮定であることは、グループを分けても変わりません。「[第[-@sec-exercises]節（練習問題）](#sec-exercises)」の問1では、同じデータに同じように当てはまる別のモデルがあることを確かめます。
 
@@ -464,44 +360,17 @@ round(rbind(strong = lavaan::fitMeasures(fit_strong, fit_indices),
 
 ### 問1：同値モデルを確かめる
 
-解説動画「構造方程式モデリングにおける同値モデル」では、矢印の引き方が違っても適合度がまったく同じになるモデルがあることを説明しました。このようなモデルを同値モデルと呼びます。ここでは地域で分けずに、1,000人全員のデータで次の3つのモデルを推定します。
+解説動画「構造方程式モデリングにおける同値モデル」では、矢印の引き方が違っても適合度がまったく同じになるモデルがあることを説明しました。このようなモデルを同値モデルと呼びます。ここでは地域で分けずに、1,000人全員のデータで次の2つのモデルを推定します。
 
 - モデルA：本文の `model`。構造方程式は `support ~ age`、`stress ~ support`、`life_satisfaction ~ support + stress + age`。
-- モデルC：モデルAのストレスから生活満足度への矢印を2つの因子の誤差の相関に置き換えたモデル。生活満足度の構造方程式は `life_satisfaction ~ support + age` になり、`stress ~~ life_satisfaction` という式を加える。
-- モデルD：モデルAのストレスから生活満足度への矢印の向きを逆にしたモデル。構造方程式は `support ~ age`、`stress ~ support + life_satisfaction`、`life_satisfaction ~ support + age` になる。
+- モデルB：モデルAのストレスから生活満足度への矢印を2つの因子の誤差の相関に置き換えたモデル。生活満足度の構造方程式は `life_satisfaction ~ support + age` になり、`stress ~~ life_satisfaction` という式を加える。
 
 `~~` は、2つの変数の共分散（相関）を推定する指定です。矢印が向かっている因子どうしに使うと、誤差の間の共分散になります。
 
-データは本文と同じ `mg_data` を使い、`group` は指定しません。推定した結果は `fit_a`・`fit_c`・`fit_d` に保存します。本文の指示を参考にAIにコードを依頼し、3つのモデルの適合度指標を表に並べてください。次の3点を説明してください。
+データは本文と同じ `mg_data` を使い、`group` は指定しません。推定した結果は `fit_a` と `fit_b` に保存します。本文の指示を参考にAIにコードを依頼し、2つのモデルの適合度指標を表に並べてください。次の2点を説明してください。
 
-1. モデルCとモデルDのうち、モデルAの同値モデルになっているのはどちらでしょうか。適合度指標の値を使って答えてください。
-2. モデルAとその同値モデルでは、社会的サポートから生活満足度への係数はそれぞれいくつでしょうか。値が違う理由も説明してください。
-3. モデルAとその同値モデルのどちらが正しいかは、このデータから判断できるでしょうか。判断するには何が必要でしょうか。
-
-### 問2：誤差の分散と因子の平均をそろえる
-
-本文の強測定不変モデルに等値制約を加えた次の2つのモデルを推定し、`fit_strict` と `fit_means` に保存してください。モデルの式は本文の `model` を使います。
-
-- 厳密な測定不変モデル：`group.equal = c("loadings", "intercepts", "residuals")`。質問の誤差の分散も等しいとする。
-- 因子の平均も等しいとするモデル：`group.equal = c("loadings", "intercepts", "residuals", "means")`。
-
-`lavaan::lavTestLRT(fit_strong, fit_strict, fit_means)` でχ²値の差を検定し、適合度指標も表に並べてください。次の2点を説明してください。
-
-1. 質問の誤差の分散と因子の平均は、2つの地域で等しいと言えるでしょうか。検定の結果とAIC・BICを使って答えてください。
-2. `fit_means` は、すべての値が2つの地域で等しいモデルでしょうか。`lavaan::summary(fit_means)` の `Regressions` を見て答えてください。
-
-### 問3：動くコードが指示どおりかを確かめる {#exercise-check-code}
-
-[第[-@sec-path-equal]節（係数を地域でそろえたモデルとの比較）](#sec-path-equal)の指示を送ったところ、次のコードが返ってきたとします。`model` は本文と同じです。
-
-```{.r}
-fit_equal <- lavaan::sem(model, data = mg_data, group = "region",
-                         group.equal = c("loadings", "intercepts",
-                                         "regressions"))
-lavaan::lavTestLRT(fit_strong, fit_equal)
-```
-
-エラーなく実行でき、χ²値の差の検定のp値は0.05未満です。このコードは指示とどこが違うでしょうか。出力のどこを見れば気づけるかも答えてください。
+1. モデルAとモデルBの適合度指標を比べると、どのようなことが分かるでしょうか。表の値を使って答えてください。
+2. モデルAとモデルBのどちらが正しいかは、このデータから判断できるでしょうか。判断するには何が必要でしょうか。
 
 ::: {.callout-note collapse="true" title="解答と確認のポイント（自分で解いてから開く）"}
 
@@ -514,11 +383,11 @@ lavaan::lavTestLRT(fit_strong, fit_equal)
 fit_a <- lavaan::sem(model, data = mg_data)
 ```
 
-モデルCでは、生活満足度の構造方程式から `stress` を除き、`stress ~~ life_satisfaction` を加えます。
+モデルBでは、生活満足度の構造方程式から `stress` を除き、`stress ~~ life_satisfaction` を加えます。
 
 ```{r}
-#| label: mg-ex-model-c
-model_c <- '
+#| label: mg-ex-model-b
+model_b <- '
   support =~ support_1 + support_2 + support_3 + support_4 + support_5_r
   stress =~ stress_1 + stress_2 + stress_3 + stress_4 + stress_5_r
   life_satisfaction =~ life_satisfaction_1 + life_satisfaction_2 +
@@ -529,106 +398,21 @@ model_c <- '
   life_satisfaction ~ support + age
   stress ~~ life_satisfaction
 '
-fit_c <- lavaan::sem(model_c, data = mg_data)
+fit_b <- lavaan::sem(model_b, data = mg_data)
 ```
 
-モデルDでは、`life_satisfaction` をストレスの構造方程式の説明変数に移します。
-
-```{r}
-#| label: mg-ex-model-d
-model_d <- '
-  support =~ support_1 + support_2 + support_3 + support_4 + support_5_r
-  stress =~ stress_1 + stress_2 + stress_3 + stress_4 + stress_5_r
-  life_satisfaction =~ life_satisfaction_1 + life_satisfaction_2 +
-    life_satisfaction_3 + life_satisfaction_4 + life_satisfaction_5_r
-
-  support ~ age
-  stress ~ support + life_satisfaction
-  life_satisfaction ~ support + age
-'
-fit_d <- lavaan::sem(model_d, data = mg_data)
-```
+2つのモデルの適合度指標を表に並べます。
 
 ```{r}
 #| label: mg-ex-eq-table
 round(rbind(model_a = lavaan::fitMeasures(fit_a, fit_indices),
-            model_c = lavaan::fitMeasures(fit_c, fit_indices),
-            model_d = lavaan::fitMeasures(fit_d, fit_indices)), 3)
+            model_b = lavaan::fitMeasures(fit_b, fit_indices)), 3)
 ```
 
-構造方程式の係数と誤差の共分散は、`lavaan::parameterEstimates()` で取り出して比べます。
+1つ目の説明の例：2つのモデルの適合度指標は、すべて同じ値です。χ²値はどちらも116.997（自由度100）で、CFIは0.997、RMSEAは0.013です。AICとBICも同じです。矢印の引き方が違っても当てはまりが同じなので、モデルBはモデルAの同値モデルです。
 
-```{r}
-#| label: mg-ex-eq-estimates
-estimates_c <- lavaan::parameterEstimates(fit_c, standardized = TRUE)
-estimates_c[estimates_c$op == "~" |
-              (estimates_c$lhs == "stress" &
-                 estimates_c$rhs == "life_satisfaction"),
-            c("lhs", "op", "rhs", "est", "se", "pvalue", "std.all")]
-```
+2つ目の説明の例：判断できません。2つのモデルは、どのようなデータに対しても同じ適合度になるからです。モデルAは「ストレスが生活満足度に影響する」と仮定し、モデルBは「ストレスと生活満足度には、モデルにない共通の原因がある」と仮定しています。どちらが正しいかを判断するには、理論や先行研究による根拠、または実験や縦断調査のような研究デザインの工夫が必要です。
 
-1つ目の説明の例：モデルAの同値モデルはモデルCです。モデルAとモデルCは、χ²値が116.997（自由度100）、CFIが0.997、RMSEAが0.013です。AICとBICを含めてすべての指標が同じ値です。モデルDは自由度が同じ100ですが、χ²値は129.982で、他の指標もモデルAと違います。
-
-2つ目の説明の例：社会的サポートから生活満足度への係数は、モデルAでは0.344、モデルCでは0.475です。モデルCにはストレスから生活満足度への矢印がないので、社会的サポートの係数は、SEMの基礎で求めた総合効果（0.475）と同じ値になります。モデルAがストレスを通じた間接効果として表した部分は、モデルCでは社会的サポートの係数に含まれます。ストレスと生活満足度の残りの関連は、誤差の相関（標準化推定値で−0.344）として表されます。
-
-3つ目の説明の例：判断できません。2つのモデルは、どのようなデータに対しても同じ適合度になるからです。モデルAは「ストレスが生活満足度に影響する」と仮定し、モデルCは「ストレスと生活満足度には、モデルにない共通の原因がある」と仮定しています。どちらが正しいかを判断するには、理論や先行研究による根拠、または実験や縦断調査のような研究デザインの工夫が必要です。
-
-モデルDが同値モデルにならないのは、年齢とストレスの関係についての仮定が変わるためです。モデルAとモデルCでは、年齢とストレスは社会的サポートを通じてだけ関連します。モデルDでは、年齢から生活満足度を通ってストレスへ向かう経路が加わります。
-
-矢印の向きを逆にしても同値モデルになるのは、矢印の両側の変数に影響する変数が同じときです。今回のモデルでは、生活満足度には年齢からの矢印があり、ストレスにはありません。矢印を誤差の相関に置き換える場合は条件が緩く、矢印の元の変数に影響する変数が、矢印の先の変数にもすべて影響していれば同値モデルになります。ストレスに影響するのは社会的サポートだけで、社会的サポートは生活満足度にも影響しているので、モデルCは同値モデルになります。
-
-AIが `stress ~~ life_satisfaction` を書かずに、モデルAから矢印を除いただけのコードを返すこともあります。その場合も結果はモデルCと同じになります。`lavaan::sem()` は、矢印でつながっていない被説明変数の因子どうしの誤差の相関を指定しなくても推定するからです。確認的因子分析の問1でこの矢印を除く比較を扱わなかったのは、このためです。
-
-#### 問2
-
-```{r}
-#| label: mg-ex-strict
-fit_strict <- lavaan::sem(model, data = mg_data, group = "region",
-                          group.equal = c("loadings", "intercepts",
-                                          "residuals"))
-fit_means <- lavaan::sem(model, data = mg_data, group = "region",
-                         group.equal = c("loadings", "intercepts",
-                                         "residuals", "means"))
-lavaan::lavTestLRT(fit_strong, fit_strict, fit_means)
-```
-
-```{r}
-#| label: mg-ex-strict-table
-round(rbind(strong = lavaan::fitMeasures(fit_strong, fit_indices),
-            strict = lavaan::fitMeasures(fit_strict, fit_indices),
-            means = lavaan::fitMeasures(fit_means, fit_indices)), 3)
-```
-
-1つ目の説明の例：誤差の分散を等しいとしたときのχ²値の差は9.016（自由度15）で、p値は0.877です。さらに因子の平均を等しいとしたときの差は1.136（自由度3）で、p値は0.768です。どちらも有意ではありません。AICは41046.6、41025.6、41020.7と小さくなります。BICも41419.6、41325.0、41305.4と小さくなります。質問の誤差の分散と因子の平均は、2つの地域で等しいと言えます。
-
-2つ目の説明の例：すべての値が等しいモデルではありません。`Regressions` の係数にはラベルが付いておらず、2つの地域で別々に推定されています。ストレスから生活満足度への係数は、このモデルでも地域Aと地域Bで大きく違います。
-
-解説動画と昨年度までの資料では、`"means"` まで指定したモデルを「全パラメータが等しいモデル」と呼び、1つの母集団として分析しても問題ないと説明しています。しかし、`lavaan` のこの指定で等しくなるのは、因子負荷量・質問の切片・質問の誤差の分散・因子の平均（切片）だけです。構造方程式の係数や因子の分散は、グループごとに推定されます。今回のデータでは、本文で確かめたように構造方程式の係数に地域差があります。このモデルが採用できても、2つの地域を1つにまとめて分析してよいとは言えません。
-
-構造方程式の係数は `"regressions"`、因子の分散（矢印が向かっている因子では誤差の分散）は `"lv.variances"` を `group.equal` に加えると等しくできます。
-
-#### 問3
-
-指示と違うのは、等値制約を置いた係数の数です。指示では、ストレスから生活満足度への係数だけを等しくするよう依頼しました。このコードは `group.equal` に `"regressions"` を加えているので、構造方程式の5つの係数がすべて2つの地域で等しくなります。
-
-```{r}
-#| label: mg-ex-regressions
-fit_regressions <- lavaan::sem(model, data = mg_data, group = "region",
-                               group.equal = c("loadings", "intercepts",
-                                               "regressions"))
-lavaan::lavTestLRT(fit_strong, fit_regressions)
-```
-
-```{r}
-#| label: mg-ex-regressions-table
-round(rbind(strong = lavaan::fitMeasures(fit_strong, fit_indices),
-            regressions = lavaan::fitMeasures(fit_regressions, fit_indices)), 3)
-```
-
-気づける箇所は2つあります。1つ目は自由度です。`Df diff` は1ではなく5で、モデルの自由度は225ではなく229です。2つ目は `lavaan::summary()` の `Regressions` の表です。5つの係数すべてにラベルが付き、`Estimate` が2つの地域で同じ値になります。
-
-χ²値の差は18.573（自由度5）で、p値は0.002です。検定は有意ですが、この結果から分かるのは「5つの係数のうち少なくとも1つが地域によって違う」ことだけです。どの係数が違うのかは分かりません。
-
-AICは強測定不変モデルのほうが小さく（41046.6と41055.2）、BICは5つの係数を等しいとしたモデルのほうが小さくなります（41419.6と41403.6）。BICは推定する値の数に対する罰則がAICより大きいので、4つの係数がほぼ等しいこのデータでは、まとめて等しいとしたモデルを選びます。違いのある係数が1つだけ含まれていても、まとめて等しくすると見逃すことがあります。等値制約は、比べたい係数を決めて1つずつ置くほうが、結果を解釈しやすくなります。
+AIが `stress ~~ life_satisfaction` を書かずに、モデルAから矢印を除いただけのコードを返すこともあります。その場合も結果はモデルBと同じになります。`lavaan::sem()` は、矢印でつながっていない被説明変数の因子どうしについて、誤差の相関を指定しなくても推定するからです。
 
 :::
